@@ -45,6 +45,7 @@ try {
         if (op === "save") for (const r of data) rows.set(r.id, r);
         if (op === "syncPair") {
           paired = true;
+          window.automatic = true;
           window.pairData = data;
         }
         if (op === "syncCloudJoin") window.internet = true;
@@ -53,7 +54,8 @@ try {
             ? {
                 host: "192.168.1.20",
                 device: "Test PC",
-                cloud: window.internet,
+                cloud: window.automatic,
+                relay: window.automatic,
                 pending: window.internet,
               }
             : { host: "", device: "" };
@@ -181,8 +183,11 @@ try {
   await p.getByText("Sync complete").waitFor();
   assert.deepEqual(await p.evaluate(() => window.pairData), { host, code });
   assert.deepEqual(await p.evaluate(() => window.transferred), ["Phone test"]);
-  await p.getByText("Sync over mobile data").click();
-  await click("Connect internet sync");
+  await p.getByText("Sync anywhere", { exact: true }).waitFor();
+  await p.evaluate(() => {
+    window.internet = true;
+  });
+  await click("Sync now");
   await p.getByText("Uploaded · waiting for PC to collect changes").waitFor();
   await measure("Internet sync");
   await p.emulateMedia({ reducedMotion: "reduce" });

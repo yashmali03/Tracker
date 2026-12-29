@@ -25,6 +25,7 @@ import {
 import { RefreshCw, Smartphone } from "lucide-react";
 
 type Info = {
+  relay?: boolean;
   cloud?: boolean;
   cloudLast?: string;
   cloudError?: string;
@@ -219,6 +220,7 @@ export function SyncRuntime() {
   return null;
 }
 export function SyncPanel() {
+  const [anywhere, allowRelay] = useState(true);
   const [scan, scanning] = useState(false),
     [manual, enter] = useState(false);
   const [info, show] = useState<Info>(),
@@ -265,7 +267,7 @@ export function SyncPanel() {
       mobile &&
       !(await ask(
         "Pair with " + (scanData?.host || address) + "?",
-        "Confirm this is your PC. Your planner records and finances will merge with its workspace. Sync will continue in the background.",
+        "Your records and finances will merge. With Sync anywhere enabled on the PC, encrypted data will sync through ARK OS Sync over Wi-Fi or mobile data.",
         "Pair devices",
       ))
     )
@@ -284,7 +286,7 @@ export function SyncPanel() {
     warn("");
     try {
       const i = await call<Info>(
-        op,
+        !mobile && op === "syncPair" && anywhere ? "syncPairAnywhere" : op,
         mobile ? scanData || { host: address, code } : address,
       );
       if (mobile && op === "syncRevoke") await call("syncReset");
@@ -305,7 +307,11 @@ export function SyncPanel() {
       op === "syncCloudOff" &&
       !(await ask(
         "Stop internet sync?",
-        "Disconnect both devices, revoke the storage app password and remove the encrypted files from the folder. Local records stay saved.",
+        info?.relay
+          ? mobile
+            ? "Stop sync on the PC too to clear the relay. Your records stay on this phone."
+            : "Stop sync on the phone first. This clears both encrypted relay files. Local records stay saved."
+          : "Disconnect both devices, revoke the storage app password and remove the encrypted files from the folder. Local records stay saved.",
         "Disconnect",
       ))
     )
@@ -337,12 +343,34 @@ export function SyncPanel() {
             merge. Attachments, settings, timers and PINs stay local.
           </p>
         )}
+        {!paired && !mobile && (
+          <>
+            <label className="inline">
+              <input
+                type="checkbox"
+                checked={anywhere}
+                disabled={!!info?.code}
+                onChange={(e) => allowRelay(e.target.checked)}
+              />{" "}
+              Sync anywhere
+            </label>
+            <small>
+              {anywhere
+                ? "Scan once to sync encrypted records through ARK OS Sync on ChatGPT Sites. Your phone can use mobile data even when the PC is off."
+                : "Use only your private Wi-Fi network."}
+            </small>
+          </>
+        )}
         {paired && (
           <>
             <div className="syncStatus">
               <strong>{info.device}</strong>
               <span>
-                {info.cloud ? "Internet · encrypted" : "Private Wi-Fi"}
+                {info.relay
+                  ? "Sync anywhere"
+                  : info.cloud
+                    ? "Internet · encrypted"
+                    : "Private Wi-Fi"}
               </span>
             </div>
             {info.pending ? (
@@ -360,10 +388,12 @@ export function SyncPanel() {
             {info.cloud ? (
               <>
                 <p>
-                  Changes travel through your encrypted folder. The PC catches
-                  up when ARK OS is running and unlocked.
+                  {info.relay
+                    ? "Your devices encrypt records before sending them to ARK OS Sync."
+                    : "Changes travel through your encrypted folder."}{" "}
+                  The PC catches up when ARK OS is running and unlocked.
                 </p>
-                {!mobile && (
+                {!mobile && !info.relay && (
                   <small>
                     On your paired phone, choose Connect internet sync while on
                     the same Wi-Fi.
@@ -390,70 +420,93 @@ export function SyncPanel() {
                 </div>
               </>
             ) : (
-              <details className="internetSetup">
-                <summary>Sync over mobile data</summary>
-                {mobile ? (
+              <>
+                {!mobile && (
                   <>
-                    <p>
-                      Set up internet sync on your PC first. Connect once over
-                      Wi-Fi to save the folder credentials securely on this
-                      phone. Background sync can use mobile data.
-                    </p>
                     <button
+                      disabled={busy || !info.active}
                       className="primary"
-                      disabled={busy || running}
-                      onClick={() => internet("syncCloudJoin")}
+                      onClick={() => internet("syncRelay")}
                     >
-                      Connect internet sync
+                      Enable Sync anywhere
                     </button>
+                    <small>
+                      Keep your updated phone on this Wi-Fi for one sync. Future
+                      changes use the encrypted ARK OS relay, including on
+                      mobile data.
+                    </small>
                   </>
-                ) : (
-                  <form
-                    className="stack"
-                    autoComplete="off"
-                    onSubmit={(e) => {
-                      e.preventDefault();
-                      const form = e.currentTarget;
-                      const data = Object.fromEntries(
-                        new FormData(form),
-                      ) as Record<string, string>;
-                      form.reset();
-                      void internet("syncCloudSetup", data);
-                    }}
-                  >
-                    <p>
-                      Use a dedicated HTTPS WebDAV folder with a separate app
-                      password. Your paired phone can retrieve these
-                      credentials. Records are encrypted before upload.
-                    </p>
-                    <label>
-                      WebDAV folder URL
-                      <input
-                        type="url"
-                        name="url"
-                        required
-                        placeholder="https://…/ARK/"
-                      />
-                    </label>
-                    <label>
-                      Username
-                      <input name="user" required />
-                    </label>
-                    <label>
-                      App password
-                      <input
-                        type="password"
-                        name="password"
-                        autoComplete="new-password"
-                        required
-                      />
-                    </label>
-                    <button className="primary" disabled={busy || !info.active}>
-                      {busy ? "Checking folder…" : "Enable internet sync"}
-                    </button>
-                  </form>
                 )}
-              </details>
+                <details className="internetSetup">
+                  <summary>
+                    {mobile ? "Connect manually" : "Advanced · WebDAV"}
+                  </summary>
+                  {mobile ? (
+                    <>
+                      <p>
+                        Set up internet sync on your PC first. Connect once over
+                        Wi-Fi to save the folder credentials securely on this
+                        phone. Background sync can use mobile data.
+                      </p>
+                      <button
+                        className="primary"
+                        disabled={busy || running}
+                        onClick={() => internet("syncCloudJoin")}
+                      >
+                        Connect internet sync
+                      </button>
+                    </>
+                  ) : (
+                    <form
+                      className="stack"
+                      autoComplete="off"
+                      onSubmit={(e) => {
+                        e.preventDefault();
+                        const form = e.currentTarget;
+                        const data = Object.fromEntries(
+                          new FormData(form),
+                        ) as Record<string, string>;
+                        form.reset();
+                        void internet("syncCloudSetup", data);
+                      }}
+                    >
+                      <p>
+                        Use a dedicated HTTPS WebDAV folder with a separate app
+                        password. Your paired phone can retrieve these
+                        credentials. Records are encrypted before upload.
+                      </p>
+                      <label>
+                        WebDAV folder URL
+                        <input
+                          type="url"
+                          name="url"
+                          required
+                          placeholder="https://…/ARK/"
+                        />
+                      </label>
+                      <label>
+                        Username
+                        <input name="user" required />
+                      </label>
+                      <label>
+                        App password
+                        <input
+                          type="password"
+                          name="password"
+                          autoComplete="new-password"
+                          required
+                        />
+                      </label>
+                      <button
+                        className="primary"
+                        disabled={busy || !info.active}
+                      >
+                        {busy ? "Checking folder…" : "Enable internet sync"}
+                      </button>
+                    </form>
+                  )}
+                </details>
+              </>
             )}
           </>
         )}
@@ -533,31 +586,38 @@ export function SyncPanel() {
           </>
         ) : (
           <>
-            <label>
-              Wi-Fi address
-              <select value={address} onChange={(e) => choose(e.target.value)}>
-                {info?.addresses?.map((x) => (
-                  <option key={x}>{x}</option>
-                ))}
-              </select>
-            </label>
-            {!info?.addresses?.length && (
-              <p>Connect to a private IPv4 network to start.</p>
+            {(!info?.relay || !info.active) && (
+              <>
+                <label>
+                  Wi-Fi address
+                  <select
+                    value={address}
+                    onChange={(e) => choose(e.target.value)}
+                  >
+                    {info?.addresses?.map((x) => (
+                      <option key={x}>{x}</option>
+                    ))}
+                  </select>
+                </label>
+                {!info?.addresses?.length && (
+                  <p>Connect to a private IPv4 network to start.</p>
+                )}
+                {info?.code && <PairQR host={info.host} code={info.code} />}
+                {paired && (
+                  <p>
+                    {info?.active
+                      ? info.cloud
+                        ? "Internet sync enabled"
+                        : "Listening on " + info.host
+                      : "Sync paused"}
+                  </p>
+                )}
+                <small>
+                  Only allow ARK OS through the firewall on a trusted private
+                  network. TCP 48721.
+                </small>
+              </>
             )}
-            {info?.code && <PairQR host={info.host} code={info.code} />}
-            {paired && (
-              <p>
-                {info?.active
-                  ? info.cloud
-                    ? "Internet sync enabled"
-                    : "Listening on " + info.host
-                  : "Sync paused"}
-              </p>
-            )}
-            <small>
-              Only allow ARK OS through the firewall on a trusted private
-              network. TCP 48721.
-            </small>
           </>
         )}
         <div className="actions">

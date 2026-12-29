@@ -31,6 +31,11 @@ public final class SyncJob extends JobService {
   SharedPreferences prefs=ctx.getSharedPreferences("link",0);
   JobScheduler scheduler=ctx.getSystemService(JobScheduler.class);
   if(!enabled(prefs)){scheduler.cancel(RECURRING);scheduler.cancel(EXIT);return;}
+  if(prefs.getBoolean("reschedule",false)){
+   prefs.edit().remove("reschedule").apply();
+   scheduler.cancel(RECURRING);scheduler.cancel(EXIT);
+   if(soon)schedule(ctx,false);
+  }
   int id=soon?EXIT:RECURRING;
   if(scheduler.getPendingJob(id)!=null)return;
   JobInfo.Builder job=new JobInfo.Builder(id,new ComponentName(ctx,SyncJob.class))
@@ -54,7 +59,7 @@ public final class SyncJob extends JobService {
      prefs.edit().putString("syncError",prefs.contains("folder")?"Check your internet connection and sync folder.":"Last background sync did not finish. Check Wi-Fi and open the PC tray app.").apply();
     }
    }
-   new Handler(Looper.getMainLooper()).post(()->{if(jobs.remove(id)!=null)jobFinished(params,false);});
+   new Handler(Looper.getMainLooper()).post(()->{if(jobs.remove(id)!=null)jobFinished(params,false);if(prefs.getBoolean("reschedule",false))schedule(this,false);});
   }));
   return true;
  }

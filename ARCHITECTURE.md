@@ -1,6 +1,14 @@
 # ARK OS architecture
 
-## Optional internet sync in 0.9
+## Sync anywhere in 0.10
+
+The Windows pairing dialog defaults to the hosted relay. Once the phone proves possession of the short-lived pairing code over pinned TLS, Windows generates two independent random 256-bit secrets for payload encryption and relay access. The native phone saves them in its protected folder configuration. Neither secret appears in the QR or the React view. Existing paired installations can explicitly enable the relay on the PC and retrieve credentials during the next authenticated local exchange.
+
+The deployed Worker source is in relay/index.js. The public endpoint accepts bounded opaque uploads, serves conditional reads and clears both objects on authenticated DELETE. The namespace is derived from a random pair ID and the X-Ark-Access secret. R2 stores ciphertext and an admission list of derived namespace hashes. No shared secret ships in the installers. The directory is limited to 32 active namespaces. Anonymous admission is intended for a personal preview and can be exhausted. Add registration controls and rate limits before wider distribution. Revoke deletes current objects and the admission entry. A device still holding an old key could write again to its old isolated namespace. It cannot read future pairings.
+
+Run tests/relay-live.ps1 in PowerShell 7.6+ for a live synthetic Windows round trip and cleanup. Standard build checks use simulated storage. Run tests/cloud-interop.ps1 after building Android to verify the packet format.
+
+## Optional WebDAV sync in 0.9
 
 The Windows host creates a random folder identifier and 256-bit key. DPAPI protects the credentials at rest. Android requests them over the paired TLS session and wraps them using Android Keystore. The Java and C# clients use HTTPS GET and PUT with redirects disabled. Payloads contain a 12-byte random nonce, AES-GCM ciphertext and a 16-byte authentication tag. The writer name (desktop or phone) is authenticated as additional data. The provider sees timing, object names and sizes. Users must separately revoke provider access.
 

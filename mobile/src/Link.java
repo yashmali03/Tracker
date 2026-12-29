@@ -42,18 +42,20 @@ final class Link {
   return ip;
  }
  JSONObject info()throws Exception{
-  return new JSONObject().put("cloud",prefs.contains("folder")).put("pending",prefs.getBoolean("pending",false)).put("background",SyncJob.enabled(prefs)).put("syncError",prefs.getString("syncError","")).put("device",prefs.contains("secret")?"ARK OS desktop":"").put("host",prefs.getString("host","")).put("last",prefs.getString("last",""));
+  return new JSONObject().put("relay",prefs.getBoolean("relay",false)).put("cloud",prefs.contains("folder")).put("pending",prefs.getBoolean("pending",false)).put("background",SyncJob.enabled(prefs)).put("syncError",prefs.getString("syncError","")).put("device",prefs.contains("secret")?"ARK OS desktop":"").put("host",prefs.getString("host","")).put("last",prefs.getString("last",""));
+ }
+ private void saveFolder(SharedPreferences.Editor edit,JSONObject folder)throws Exception{
+    Cipher c=Cipher.getInstance("AES/GCM/NoPadding");c.init(Cipher.ENCRYPT_MODE,key());
+    byte[] encrypted=c.doFinal(folder.toString().getBytes(StandardCharsets.UTF_8));
+    edit.putBoolean("relay",folder.optBoolean("relay")).putString("folder",Base64.encodeToString(encrypted,2)).putString("folderIV",Base64.encodeToString(c.getIV(),2)).putLong("seq",folder.optLong("seq"));
  }
  JSONObject run(String op,JSONObject data)throws Exception{
   if(op.equals("syncInfo"))return info();
   if(op.equals("syncCloudOff")||op.equals("syncCloudJoin")){
-   SharedPreferences.Editor edit=prefs.edit().remove("folder").remove("folderIV").remove("pending").remove("seq").remove("etag").remove("sent").remove("syncError");
+   SharedPreferences.Editor edit=prefs.edit().putBoolean("localOnly",op.equals("syncCloudOff")).remove("relay").remove("folder").remove("folderIV").remove("pending").remove("seq").remove("etag").remove("sent").remove("syncError");
    if(op.equals("syncCloudJoin")){
     JSONObject result=exchange(prefs.getString("host",""),prefs.getString("pin",""),new JSONObject().put("token",token()).put("cloud",true));
-    JSONObject folder=result.getJSONObject("folder");
-    Cipher c=Cipher.getInstance("AES/GCM/NoPadding");c.init(Cipher.ENCRYPT_MODE,key());
-    byte[] encrypted=c.doFinal(folder.toString().getBytes(StandardCharsets.UTF_8));
-    edit.putString("folder",Base64.encodeToString(encrypted,2)).putString("folderIV",Base64.encodeToString(c.getIV(),2)).putLong("seq",folder.optLong("seq"));
+    saveFolder(edit,result.getJSONObject("folder"));
    }
    if(!edit.commit())throw new IOException("Unable to save sync settings.");
    return info();
@@ -70,9 +72,11 @@ final class Link {
    String host=data.getString("host").trim();byte[] token=new byte[32];new SecureRandom().nextBytes(token);
    Cipher c=Cipher.getInstance("AES/GCM/NoPadding");c.init(Cipher.ENCRYPT_MODE,key());
    byte[] secret=c.doFinal(token);
-   JSONObject result=exchange(host,code.substring(0,20),new JSONObject().put("code",code.substring(20)).put("name",Build.MODEL).put("token",hex(token)));
+   JSONObject result=exchange(host,code.substring(0,20),new JSONObject().put("code",code.substring(20)).put("relay",true).put("name",Build.MODEL).put("token",hex(token)));
    if(!result.getBoolean("paired"))throw new IOException("Pairing failed");
-   if(!prefs.edit().putString("host",host).putString("pin",result.getString("pin")).putString("secret",Base64.encodeToString(secret,2)).putString("iv",Base64.encodeToString(c.getIV(),2)).commit())throw new IOException("Could not save pairing. Revoke on PC and retry.");
+   SharedPreferences.Editor save=prefs.edit();
+   if(result.has("folder"))saveFolder(save,result.getJSONObject("folder"));
+   if(!save.putString("host",host).putString("pin",result.getString("pin")).putString("secret",Base64.encodeToString(secret,2)).putString("iv",Base64.encodeToString(c.getIV(),2)).commit())throw new IOException("Could not save pairing. Revoke on PC and retry.");
    return info();
   }
   if(!op.equals("syncSend")||!prefs.contains("secret"))throw new IOException("Pair this phone first.");
@@ -82,7 +86,14 @@ final class Link {
    JSONObject config=new JSONObject(new String(c.doFinal(Base64.decode(prefs.getString("folder",""),0)),StandardCharsets.UTF_8));
    return new CloudFolder(config,prefs).exchange(data.getJSONArray("changes"));
   }
-  return exchange(prefs.getString("host",""),prefs.getString("pin",""),new JSONObject().put("token",token()).put("changes",data.getJSONArray("changes")));
+  JSONObject result=exchange(prefs.getString("host",""),prefs.getString("pin",""),new JSONObject().put("token",token()).put("relay",!prefs.getBoolean("localOnly",false)).put("changes",data.getJSONArray("changes")));
+  if(result.has("folder")){
+   SharedPreferences.Editor edit=prefs.edit().putBoolean("reschedule",true);
+   saveFolder(edit,result.getJSONObject("folder"));
+   if(!edit.commit())throw new IOException("Could not enable sync.");
+   return run("syncSend",data);
+  }
+  return result;
  }
  static JSONObject exchange(String host,final String pin,JSONObject payload)throws Exception{
   if(pin.length()!=20&&pin.length()!=64)throw new IOException("Invalid desktop identity");

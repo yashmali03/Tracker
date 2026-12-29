@@ -25,7 +25,8 @@ final class CloudFolder {
   HttpsURLConnection conn=(HttpsURLConnection)url.openConnection();
   conn.setInstanceFollowRedirects(false);conn.setUseCaches(false);
   conn.setConnectTimeout(10000);conn.setReadTimeout(18000);
-  conn.setRequestProperty("Authorization","Basic "+config.getString("auth"));
+  if(config.optBoolean("relay"))conn.setRequestProperty("X-Ark-Access",config.getString("auth"));
+  else conn.setRequestProperty("Authorization","Basic "+config.getString("auth"));
   conn.setRequestProperty("Cache-Control","no-cache");
   return conn;
  }
@@ -54,7 +55,7 @@ final class CloudFolder {
    conn.setRequestProperty("Content-Type","application/octet-stream");
    conn.setFixedLengthStreamingMode(body.length);
    try(OutputStream out=conn.getOutputStream()){out.write(body);}
-   if(conn.getResponseCode()/100!=2)throw new IOException("Check cloud folder write access.");
+   if(conn.getResponseCode()/100!=2)throw new IOException("Upload failed. Check the network and retry.");
   }finally{conn.disconnect();}
  }
  private JSONObject get(boolean conditional)throws Exception{
@@ -62,6 +63,7 @@ final class CloudFolder {
   try{
    if(conditional&&prefs.contains("etag"))conn.setRequestProperty("If-None-Match",prefs.getString("etag",""));
    if(conn.getResponseCode()==304&&conditional)return new JSONObject().put("unchanged",true);
+   if(conn.getResponseCode()==404&&config.optBoolean("relay"))throw new IOException("Waiting for the first desktop upload. Sync will retry automatically.");
    if(conn.getResponseCode()!=200)throw new IOException("Check internet sync on your PC.");
    ByteArrayOutputStream bytes=new ByteArrayOutputStream();
    try(InputStream in=conn.getInputStream()){

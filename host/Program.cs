@@ -88,6 +88,10 @@ static class Program
                                 var old = msg["data"]!["old"]!.GetValue<string>(); var pin = msg["data"]!["pin"]!.GetValue<string>();
                                 await Task.Run(() => access.Change(old, pin)); value = true;
                             }
+                            else if(op is "syncCloudOff" or "syncRevoke"){
+                                held=false;queue.Release();
+                                value=await Task.Run(()=>mobile.Disconnect(op));
+                            }
                             else if(op is "syncCloudSetup" or "syncCloudTick"){
                                 held=false;queue.Release();
                                 value=await Task.Run(()=>mobile.Internet(op,msg["data"]));

@@ -14,7 +14,8 @@ static class SyncChecks
         public int writes;
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage req,CancellationToken ct){
             var name=req.RequestUri!.AbsolutePath;
-            if(req.Headers.Authorization?.Scheme!="Basic")throw new Exception("Missing credentials");
+            if(req.Method==HttpMethod.Delete&&req.Headers.Contains("X-Ark-Access")){files.Clear();return new HttpResponseMessage(HttpStatusCode.NoContent);}
+            if(!req.Headers.Contains("X-Ark-Access")&&req.Headers.Authorization?.Scheme!="Basic")throw new Exception("Missing credentials");
             if(req.Method==HttpMethod.Put){
                 files[name]=await req.Content!.ReadAsByteArrayAsync(ct);
                 writes++;
@@ -96,6 +97,19 @@ static class SyncChecks
         service.Command("syncPair",ip);
         if((await SendAfterRevocation())["error"]==null)throw new Exception("Revoked token accepted");
         service.Command("syncRevoke",null);
+        var automatic=JsonSerializer.SerializeToNode(service.Command("syncPairAnywhere",ip))!;
+        code=((string)automatic["code"]!).Split('-');
+        var connected=await Send(new{token,code=code[1],relay=true,name="QR test"});
+        if(connected["folder"]?["relay"]?.GetValue<bool>()!=true)throw new Exception("QR relay not configured");
+        var relay=new CloudFolder(connected["folder"]!,client);
+        for(var attempt=0;attempt<100&&await relay.Get("desktop",default)==null;attempt++)await Task.Delay(50);
+        if(await relay.Get("desktop",default)==null)throw new Exception("Automatic snapshot not published");
+        service.Stop();
+        await relay.Put("phone",JsonSerializer.SerializeToNode(new{seq=97,changes=new[]{new{row}}})!,default);
+        service.Resume();
+        if(!(bool)await service.Internet("syncCloudTick",null)||(long)(await relay.Get("desktop",default))!["ack"]! !=97)throw new Exception("Automatic relay catch-up failed");
+        await service.Disconnect("syncRevoke");
+        if(mock.files.Count!=0)throw new Exception("Relay cleanup failed");
         async Task<JsonNode> SendAfterRevocation(){
             var next=JsonSerializer.SerializeToNode(service.Command("syncInfo",null))!;
             code=((string)next["code"]!).Split('-');

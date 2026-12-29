@@ -18,6 +18,18 @@ sealed class CloudFolder
         key=Convert.FromBase64String((string)config["key"]!);
         http=transport??client;
     }
+    public static JsonNode Relay()=>new JsonObject{
+        ["url"]="https://ark-sync-ym03.sparklingdune4.chatgpt.site/v1/",["relay"]=true,
+        ["auth"]=Convert.ToHexString(RandomNumberGenerator.GetBytes(32)),
+        ["key"]=Convert.ToBase64String(RandomNumberGenerator.GetBytes(32)),["id"]=Guid.NewGuid().ToString("N")
+    };
+    public async Task ClearRelay(CancellationToken ct)
+    {
+        if(config["relay"]?.GetValue<bool>()!=true)return;
+        using var req=Request(HttpMethod.Delete,"desktop");
+        using var res=await http.SendAsync(req,HttpCompletionOption.ResponseHeadersRead,ct);
+        res.EnsureSuccessStatusCode();
+    }
     public static JsonNode Create(JsonNode form)
     {
         var url=((string)form["url"]!).TrimEnd('/')+"/";
@@ -34,7 +46,8 @@ sealed class CloudFolder
     HttpRequestMessage Request(HttpMethod method,string side)
     {
         var r=new HttpRequestMessage(method,(string)config["url"]!+"ark-"+(string)config["id"]!+"-"+side+".bin");
-        r.Headers.Authorization=new AuthenticationHeaderValue("Basic",(string)config["auth"]!);
+        if(config["relay"]?.GetValue<bool>()==true)r.Headers.Add("X-Ark-Access",(string)config["auth"]!);
+        else r.Headers.Authorization=new AuthenticationHeaderValue("Basic",(string)config["auth"]!);
         r.Headers.CacheControl=new CacheControlHeaderValue{NoCache=true};
         return r;
     }

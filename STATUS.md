@@ -1,4 +1,11 @@
-# ARK OS · Windows and Android 0.9.0
+# ARK OS · Windows and Android 0.10.0
+
+- New QR pairs automatically receive encrypted relay credentials. Existing Wi-Fi pairs can enable Sync anywhere on Windows. Local-only and advanced WebDAV modes remain available.
+- The published relay accepts encrypted phone uploads while the PC is offline. Windows merges them after it wakes and ARK OS unlocks. The phone receives the acknowledgement on a later check.
+- Verified live synthetic Windows upload, read, conditional download, wrong-key isolation and deletion. Checked Java/.NET packet interoperability, simulated mobile QR scanning and pending upload UI, 111 automated tests, interrupted write recovery and native pairing with simulated relay storage.
+- Physical Android camera, cellular delivery and OS scheduling still require handset testing. The Windows installer is unsigned. See [setup and limitations](README.md) for storage, transfer limits and deletion.
+
+## Earlier release · Windows and Android 0.9.0
 
 - Optional encrypted WebDAV sync supports phone uploads over mobile data while Windows is offline. Bring your own folder and pair locally once. See [setup and revocation](README.md).
 - GSAP transitions for views, panels, dialogs, feedback and controls respect reduced motion. The compact Settings button retains a square target.

@@ -25,7 +25,8 @@ sealed class MobileSync : IDisposable
     string host = "", tokenHash = "", device = "", code = "", error = "", last = "";
     JsonNode? cloud;
     CancellationTokenSource session=new();
-    bool cloudBusy,suspended;
+    bool cloudBusy,suspended,offerRelay,removing;
+    bool RelayActive=>cloud?["relay"]?.GetValue<bool>()==true;
     string cloudError="", cloudLast="", published="";
     DateTime expires;
     int tries;
@@ -89,11 +90,18 @@ sealed class MobileSync : IDisposable
                 case "syncReply":
                     if(waiting.Remove((string)data!["id"]!,out var w)) w.TrySetResult(data["result"]!.DeepClone());
                     return true;
+                case "syncPairAnywhere":
                 case "syncPair":
+                    offerRelay=op=="syncPairAnywhere";
                     if(tokenHash!="")throw new InvalidOperationException("Disconnect the current phone before pairing another.");
                     Start(data!.GetValue<string>());
                     code=RandomNumberGenerator.GetInt32(10000000,100000000).ToString();
                     expires=DateTime.UtcNow.AddMinutes(5);tries=5;break;
+                case "syncRelay":
+                    if(cloud!=null||tokenHash==""||server==null||cloudBusy)throw new InvalidOperationException("Resume your paired connection first.");
+                    cloud=CloudFolder.Relay();
+                    try{Persist();}catch{cloud=null;throw;}
+                    PublishSoon();break;
                 case "syncStart": Load(); if(tokenHash=="")throw new InvalidOperationException("Pair your phone first.");
                     Start(data!.GetValue<string>());Persist();break;
                 case "syncPause": Stop();host="";if(cert!=null)Persist();break;
@@ -104,7 +112,7 @@ sealed class MobileSync : IDisposable
             }
             if(code!=""&&DateTime.UtcNow>=expires){code="";if(tokenHash=="")Stop();}
             var pin=code==""?"":Convert.ToHexString(SHA256.HashData(cert!.RawData))[..20]+"-"+code;
-            return new {addresses=Addresses(),host,device,code=pin,cloud=cloud!=null,cloudError,cloudLast,active=server!=null||cloud!=null&&host!="",error=cloud==null?error:"",last,port=(server?.LocalEndpoint as IPEndPoint)?.Port??Port};
+            return new {addresses=Addresses(),host,device,code=pin,cloud=cloud!=null,relay=RelayActive,cloudError,cloudLast,active=server!=null||cloud!=null&&host!="",error=cloud==null?error:"",last,port=(server?.LocalEndpoint as IPEndPoint)?.Port??Port};
         }
     }
     async Task Accept(TcpListener listener){
@@ -152,11 +160,17 @@ sealed class MobileSync : IDisposable
                 code="";tokenHash=hash;device=((string?)request["name"]??"Android").Trim();
                 if(device.Length>60)device=device[..60];
                 if(device=="")device="Android";
-                try{Persist();}catch{device=tokenHash="";throw;}
-                return new JsonObject{["paired"]=true};
+                var paired=new JsonObject{["paired"]=true};
+                if(offerRelay&&request["relay"]?.GetValue<bool>()==true){
+                    cloud=CloudFolder.Relay();
+                    paired["folder"]=cloud.DeepClone();
+                }
+                try{Persist();}catch{device=tokenHash="";cloud=null;throw;}
+                if(RelayActive)PublishSoon();
+                return paired;
             }
             if(!CryptographicOperations.FixedTimeEquals(Encoding.ASCII.GetBytes(hash),Encoding.ASCII.GetBytes(tokenHash)))return Error("Phone access revoked. Pair again.");
-            if(request["cloud"]?.GetValue<bool>()==true){
+            if(request["cloud"]?.GetValue<bool>()==true||RelayActive&&request["relay"]?.GetValue<bool>()==true){
                 if(cloud==null)return Error("Set up internet sync on your PC first.");
                 var credentials=cloud.DeepClone();
                 foreach(var field in new[]{"etag","conflicts"})credentials.AsObject().Remove(field);
@@ -176,6 +190,37 @@ sealed class MobileSync : IDisposable
             return result;
         }finally{lock(gate)waiting.Remove(id);}
     }
+    void PublishSoon(){
+        var ct=session.Token;
+        _=Task.Run(async ()=>{
+            await Task.Delay(150);
+            if(!ct.IsCancellationRequested)await Internet("syncCloudTick",null);
+        });
+    }
+    public async Task<object> Disconnect(string op)
+    {
+        JsonNode config;
+        lock(gate){
+            if(!RelayActive)return Command(op,null);
+            if(removing)throw new InvalidOperationException("Already disconnecting.");
+            removing=true;config=cloud!;
+            session.Cancel();session.Dispose();session=new();
+        }
+        try{
+            using var timeout=new CancellationTokenSource(TimeSpan.FromSeconds(18));
+            while(true){
+                lock(gate)if(!cloudBusy)break;
+                await Task.Delay(50,timeout.Token);
+            }
+            await new CloudFolder(config,test?TestTransport:null).ClearRelay(timeout.Token);
+            lock(gate){
+                if(cloud!=config)return false;
+                return Command(op,null);
+            }
+        }catch(Exception){
+            throw new InvalidOperationException("Could not clear the relay. Reconnect to the internet and retry.");
+        }finally{lock(gate)removing=false;}
+    }
     void StopCloud(){
         session.Cancel();session.Dispose();session=new();
         cloud=null;published=cloudError=cloudLast="";
@@ -186,7 +231,7 @@ sealed class MobileSync : IDisposable
         JsonNode config;
         bool setup=op=="syncCloudSetup";
         lock(gate){
-            if(suspended||cloudBusy||!unlocked()||tokenHash==""||host=="")return false;
+            if(removing||suspended||cloudBusy||!unlocked()||tokenHash==""||host=="")return false;
             if(setup&&cloud!=null)throw new InvalidOperationException("Disconnect internet sync first.");
             if(!setup&&cloud==null)return false;
             config=setup?CloudFolder.Create(data!):cloud!;
@@ -236,7 +281,7 @@ sealed class MobileSync : IDisposable
         }catch(Exception ex){
             if(test&&setup)throw new Exception("Test folder setup failed",ex);
             lock(gate)if(!session.IsCancellationRequested&&(setup||cloud==config))
-                cloudError="Could not sync. Check your WebDAV folder, app password and connection, then close open editors.";
+                cloudError=RelayActive?"Waiting for internet sync. Check connectivity and close open editors. Your saved edits stay on this device.":"Could not sync. Check your WebDAV folder, app password and connection, then close open editors.";
             if(setup)throw new InvalidOperationException("Could not verify the WebDAV folder. Check the URL, app password and write access.");
             return false;
         }finally{lock(gate)cloudBusy=false;}
