@@ -18,6 +18,14 @@ sealed class CloudFolder
         key=Convert.FromBase64String((string)config["key"]!);
         http=transport??client;
     }
+    internal static JsonNode FromSecret(byte[] bytes){
+        if(bytes.Length!=80)throw new InvalidDataException("Invalid pairing secret.");
+        var config=Relay();
+        config["id"]=Convert.ToHexString(bytes.AsSpan(0,16)).ToLowerInvariant();
+        config["auth"]=Convert.ToHexString(bytes.AsSpan(16,32));
+        config["key"]=Convert.ToBase64String(bytes.AsSpan(48,32));
+        return config;
+    }
     public static JsonNode Relay()=>new JsonObject{
         ["url"]="https://ark-sync-ym03.sparklingdune4.chatgpt.site/v1/",["relay"]=true,
         ["auth"]=Convert.ToHexString(RandomNumberGenerator.GetBytes(32)),

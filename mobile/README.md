@@ -21,7 +21,7 @@ The published 0.7.0 through 0.10.0 preview certificate SHA-256 is 6e0b4ebcf22a89
 
 ## Device test checklist
 
-- Scan the QR with Sync anywhere selected. Confirm the phone shows Sync anywhere without a second setup step. Shut down Windows, disable phone Wi-Fi, edit a record on mobile data and verify the pending status. Reopen and unlock Windows on another network, then check the acknowledged edit on Android. Repeat after a background job and after loss of network.
+- Turn Wi-Fi off on the phone before scanning. On Windows choose Pair phone with Sync anywhere selected. Scan and confirm over mobile data. Confirm the phone shows Sync anywhere without a second setup step. Shut down Windows, disable phone Wi-Fi, edit a record on mobile data and verify the pending status. Reopen and unlock Windows on another network, then check the acknowledged edit on Android. Repeat after a background job and after loss of network.
 - Run tests/cloud-interop.ps1 from the project root after the Android build to verify the Java packet codec against .NET.
 
 - Create separate PINs. Pair on a private Wi-Fi network and confirm a task transfers both ways.

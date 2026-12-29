@@ -1,28 +1,28 @@
-# ARK OS · Windows and Android 0.10.0
+# ARK OS · Windows and Android 0.11.0
 
-[Windows installer](https://github.com/yashmali03/Tracker/releases/download/v0.10.0/ARK-OS.msi) · [Android test APK](https://github.com/yashmali03/Tracker/releases/download/v0.10.0/mobile.apk) · [Release notes](https://github.com/yashmali03/Tracker/releases/tag/v0.10.0)
+[Windows installer](https://github.com/yashmali03/Tracker/releases/download/v0.11.0/ARK-OS.msi) · [Android test APK](https://github.com/yashmali03/Tracker/releases/download/v0.11.0/mobile.apk) · [Release notes](https://github.com/yashmali03/Tracker/releases/tag/v0.11.0)
 
 The shared React frontend now uses black, white and red, rounded cards, grayscale mountain artwork and a local Doto display font. The Android layout adds a bottom navigation bar. This independent project is inspired by Nothing OS.
 
 ## Sync anywhere with one scan
 
-Install both updates in place, back up your workspace and open both apps on the same trusted Wi-Fi for pairing. No cloud account or WebDAV setup is needed.
+Back up your workspace and update both apps in place. Your phone can use mobile data from the very first scan. Keep the PC online and ARK OS unlocked until pairing finishes. No cloud account or WebDAV setup is needed.
 
 1. In **Windows → Settings → Devices** leave **Sync anywhere** checked and choose **Pair phone**.
 2. In **Android → More → Settings → Devices**, choose **Scan desktop QR**, scan once and confirm your PC. Wait for **Sync anywhere** on both devices.
 3. Save edits before leaving. Your phone can use mobile data or any Wi-Fi with internet access. **Uploaded · waiting for PC** means the encrypted changes are online. Windows collects them when it is online with ARK OS running and unlocked. The next phone sync receives the result.
 
-**Upgrading an existing Wi-Fi pair?** Select **Enable Sync anywhere** on Windows and keep both apps unlocked on the same Wi-Fi for one sync. You can tap **Sync now** on Android. If you previously selected local-only on Android, use **Connect manually → Connect internet sync**. Existing WebDAV pairs keep their selected storage. Finish any outstanding sync and stop internet sync on both devices before switching providers.
+**Already paired?** Existing Sync anywhere connections carry over. To replace a Wi-Fi-only pairing without a shared network, finish any pending changes, disconnect on the phone, revoke it on the PC and scan a new Sync anywhere QR. The local records remain. If you are on the same Wi-Fi you can also select **Enable Sync anywhere** and let the phone sync once. Existing WebDAV pairs keep their selected provider.
 
 **Privacy and availability.** With Sync anywhere selected, Windows and Android encrypt planner records, including notes and finances, before sending them to [ARK OS Sync](https://ark-sync-ym03.sparklingdune4.chatgpt.site) on ChatGPT Sites. The service stores two encrypted objects per pair and can observe traffic timing and size. Data may be metered. The 12 MiB payload limit applies in both directions. Android can delay background work. This personal preview has capacity for 32 pairs and no uptime guarantee. Keep independent backups.
 
-For local-only operation uncheck **Sync anywhere** before generating the QR. To leave the relay after pairing, finish syncing, select **Stop internet sync** on the phone first, then on the online PC to delete the two remote objects. If the phone is lost, revoke it from the PC. Re-pairing creates new keys. Previously downloaded local records cannot be remotely erased. WebDAV users must separately revoke their provider app password and delete remote copies.
+For local-only operation on a shared private network uncheck **Sync anywhere** before generating the QR. To end a remote pairing, finish syncing, choose **Disconnect** on Android and **Revoke phone** on the online PC to delete both remote objects. If the phone is lost, revoke it from the PC. Re-pairing creates new keys. Previously downloaded local records cannot be remotely erased. WebDAV users must separately revoke their provider app password and delete remote copies.
 
 ## Pair an Android phone
 
-1. Back up your PC workspace and fully quit the previous app, including the tray icon. Install 0.10.0 on both devices. Install the APK over the previous build without uninstalling to keep phone data and pairing. The Android preview requires Android 9 or later and a current Android System WebView. Set a separate four-digit PIN on the phone.
-2. Put both devices on the same trusted private Wi-Fi network. Unlock the PC, open Settings → Devices, choose the Wi-Fi IPv4 address and select **Pair phone**. If Windows prompts, restrict firewall access to your trusted private network. Keep TCP 48721 off the public internet.
-3. On Android, choose **More → Settings → Devices → Scan desktop QR**. Allow camera access, scan the QR on your PC and confirm the displayed PC address. Or use manual entry on both devices. The code expires after five minutes. Existing pairings carry over without a scan. Never share a photo of the pairing screen.
+1. Back up your PC workspace and fully quit the previous app, including the tray icon. Install 0.11.0 on both devices. Install the APK over the previous build without uninstalling to keep phone data and pairing. The Android preview requires Android 9 or later and a current Android System WebView. Set a separate four-digit PIN on the phone.
+2. Open Settings → Devices on Windows and choose **Pair phone**. Sync anywhere requires internet access on each device. No local address, firewall change or shared network is needed. Keep the QR private. It expires after five minutes.
+3. On Android open **More → Settings → Devices → Scan desktop QR**. Allow camera access, scan the displayed QR and confirm **Pair devices**. Leave both apps open until the PC responds. If interrupted after the PC has accepted the scan, revoke the incomplete pairing on the PC before generating a new code. For Wi-Fi-only pairing, uncheck **Sync anywhere** before generating the QR and choose a private address. Manual code entry is available for that mode. Keep TCP 48721 off the public internet.
 4. Save changes and close editors. Close the Windows window to leave ARK OS running in the tray. Put the phone app in the background. Android requests a check after leaving and periodic checks about every 15 minutes. Android controls timing and can delay jobs. Turn off **Sync in the background** under Devices to opt out. While open, the phone checks every 45 seconds and offers **Sync now**. Resolve conflicts in Devices on the phone.
 5. For immediate desktop updates keep the PC awake and reachable. After reboot, open ARK OS on the PC and unlock it. PC app lock, daily relock, sleep, Pause or Quit suspend desktop processing. The relay can still accept phone uploads. Force-stopping the Android app interrupts background work. Only local Wi-Fi sync needs **Connect address** after the PC address changes.
 6. Use **Pause** or **Revoke phone** on the desktop to stop access. **Disconnect** on the phone removes its saved connection. Disconnecting keeps previously downloaded records. Use the same workspace when reconnecting. Pairing with another workspace could mix its records with your local data.
@@ -95,7 +95,7 @@ ARK OS opens full screen. Press **F11** or click the diagonal-arrows control to 
 
 Open **release/app/Ark.exe** with its neighboring files intact, or install **release/ARK-OS.msi** for your Windows user and launch ARK OS from Start. The package includes .NET and the web assets. Windows must already have the Microsoft Edge WebView2 Runtime. If provisioning an offline computer without it, install the Microsoft Evergreen Standalone x64 runtime first. The installer is unsigned.
 
-A new workspace starts with an empty local database. There is no account, remote API, CDN or analytics service. Use the same Windows account to see your records. Only one instance runs in the current session.
+A new workspace starts with an empty local database. No account is required. The relay is used only for Sync anywhere. Use the same Windows account to see your records. Only one instance runs in the current session.
 
 1. Add a task on Command Center. In Tasks, a title ending in “tomorrow”, “today” or a valid YYYY-MM-DD sets an otherwise empty due date.
 2. Create a project. In a task’s Details tab, select the project and optionally assign a person by name. Use Schedule for recurrence, Steps for checklists and splitting, Links for related records, and Files & history on saved records. Use the pin on a task row to put it in Primary focus.
@@ -150,7 +150,7 @@ Choose a local reminder time in an editor. In-app alerts can be snoozed, dismiss
 
 ## Development
 
-Use PowerShell on x64 Windows, Node.js 24 with npm, .NET 10 SDK and WebView2. Dependency restoration requires package access. The apps work offline. Optional device sync uses the local network. Commands assume the repository root.
+Use PowerShell on x64 Windows, Node.js 24 with npm, .NET 10 SDK and WebView2. Dependency restoration requires package access. The apps work offline. Device sync uses the hosted relay or a local network, depending on the pairing mode. Commands assume the repository root.
 
 ```powershell
 npm.cmd ci

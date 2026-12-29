@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import { QRCodeSVG } from "qrcode.react";
 export const payload = (host: string, code: string) =>
-  "ARK1|" + host + "|" + code;
+  host === "relay" ? "ARK2|" + code : "ARK1|" + host + "|" + code;
 export function parsePair(value: string) {
+  if (/^ARK2\|[A-Za-z0-9+/]{107}=$/.test(value))
+    return { host: "relay", code: value.slice(5) };
   const parts = value.split("|");
   if (
     parts.length !== 3 ||
@@ -30,17 +32,21 @@ export function PairQR({ host, code }: { host: string; code: string }) {
     <div className="pairQR">
       <QRCodeSVG
         value={payload(host, code)}
-        size={232}
+        size={host === "relay" ? 288 : 232}
         level="M"
         marginSize={4}
         title="Scan in ARK OS on your phone"
       />
       <small>One use · expires in 5 minutes</small>
-      <details>
-        <summary>Enter manually</summary>
-        <p>{host}</p>
-        <code>{code}</code>
-      </details>
+      {host === "relay" ? (
+        <small>Scan in ARK OS on Android. Mobile data works.</small>
+      ) : (
+        <details>
+          <summary>Enter manually</summary>
+          <p>{host}</p>
+          <code>{code}</code>
+        </details>
+      )}
     </div>
   );
 }

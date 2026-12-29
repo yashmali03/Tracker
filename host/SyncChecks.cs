@@ -10,11 +10,14 @@ using System.Text.Json.Nodes;
 static class SyncChecks
 {
     sealed class FolderMock:HttpMessageHandler{
-        public Dictionary<string,byte[]> files=new();
+        public System.Collections.Concurrent.ConcurrentDictionary<string,byte[]> files=new();
         public int writes;
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage req,CancellationToken ct){
             var name=req.RequestUri!.AbsolutePath;
-            if(req.Method==HttpMethod.Delete&&req.Headers.Contains("X-Ark-Access")){files.Clear();return new HttpResponseMessage(HttpStatusCode.NoContent);}
+            if(req.Method==HttpMethod.Delete&&req.Headers.Contains("X-Ark-Access")){
+                files.TryRemove(name,out _);files.TryRemove(name.Replace("desktop.bin","phone.bin"),out _);
+                return new HttpResponseMessage(HttpStatusCode.NoContent);
+            }
             if(!req.Headers.Contains("X-Ark-Access")&&req.Headers.Authorization?.Scheme!="Basic")throw new Exception("Missing credentials");
             if(req.Method==HttpMethod.Put){
                 files[name]=await req.Content!.ReadAsByteArrayAsync(ct);
@@ -22,6 +25,56 @@ static class SyncChecks
                 return new HttpResponseMessage(HttpStatusCode.Created);
             }
             return files.TryGetValue(name,out var data)?new HttpResponseMessage(HttpStatusCode.OK){Content=new ByteArrayContent(data)}:new HttpResponseMessage(HttpStatusCode.NotFound);
+        }
+    }
+    static async Task RemotePairChecks(MobileSync service,HttpClient? client){
+        JsonNode Info()=>JsonSerializer.SerializeToNode(service.Command("syncInfo",null))!;
+        async Task Wait(Func<Task<bool>> predicate){
+            for(int i=0;i<60;i++){
+                if(await predicate())return;
+                await Task.Delay(client==null?500:75);
+            }
+            throw new Exception("Remote invitation timed out");
+        }
+        async Task<CloudFolder> Open(){
+            var status=JsonSerializer.SerializeToNode(await service.Invite())!;
+            var bytes=Convert.FromBase64String((string)status["invitation"]!);
+            return new CloudFolder(CloudFolder.FromSecret(bytes),client);
+        }
+        if(client!=null){
+            service.InvitationLifetime=TimeSpan.FromMilliseconds(200);
+            var expired=await Open();
+            await Wait(async ()=>await expired.Get("desktop",default)==null);
+            if(Info()["invitation"]!.GetValue<string>()!=""||Info()["device"]!.GetValue<string>()!="")throw new Exception("Expiry failed");
+            service.InvitationLifetime=TimeSpan.FromMinutes(5);
+            var cancelled=await Open();
+            service.Command("syncPause",null);
+            await Wait(async ()=>await cancelled.Get("desktop",default)==null);
+        }
+        var mailbox=await Open();
+        try{
+            var offer=await mailbox.Get("desktop",default);
+            using var rsa=RSA.Create();
+            rsa.ImportSubjectPublicKeyInfo(Convert.FromBase64String((string)offer!["publicKey"]!),out _);
+            var raw=RandomNumberGenerator.GetBytes(80);
+            var phone=new CloudFolder(CloudFolder.FromSecret(raw),client);
+            var claim=new JsonObject{["claim"]=Convert.ToBase64String(rsa.Encrypt(raw,RSAEncryptionPadding.OaepSHA256))};
+            await mailbox.Put("phone",claim,default);
+            await Wait(async ()=> (await phone.Get("desktop",default))?["rows"]!=null);
+            if(!(bool)Info()["remotePair"]!||Info()["invitation"]!.GetValue<string>()!=""||Info()["host"]!.GetValue<string>()!="relay")throw new Exception("Unexpected remote state");
+            await Wait(async ()=>await mailbox.Get("desktop",default)==null);
+            service.Stop();service.Resume();
+            if(!service.PairedAndRunning)throw new Exception("Remote resume failed");
+            await service.Disconnect("syncRevoke");
+            if(client!=null){
+                var other=await Open();
+                await other.Put("phone",claim,default);
+                await Wait(()=>Task.FromResult(Info()["invitation"]!.GetValue<string>()==""));
+                if(Info()["device"]!.GetValue<string>()!="")throw new Exception("Replayed claim accepted");
+            }
+        }finally{
+            if(Info()["device"]!.GetValue<string>()!="")await service.Disconnect("syncRevoke");
+            await mailbox.ClearRelay(default);
         }
     }
     public static async Task Isolated(string path){
@@ -109,7 +162,13 @@ static class SyncChecks
         service.Resume();
         if(!(bool)await service.Internet("syncCloudTick",null)||(long)(await relay.Get("desktop",default))!["ack"]! !=97)throw new Exception("Automatic relay catch-up failed");
         await service.Disconnect("syncRevoke");
-        if(mock.files.Count!=0)throw new Exception("Relay cleanup failed");
+        if(await relay.Get("desktop",default)!=null||await relay.Get("phone",default)!=null)throw new Exception("Relay cleanup failed");
+        if(!mock.files.Keys.Any(k=>k.StartsWith("/ark/")))throw new Exception("Unrelated WebDAV storage removed");
+        await RemotePairChecks(service,client);
+        if(background==null&&Environment.GetEnvironmentVariable("ARK_TEST_LIVE_INVITE")=="1"){
+            service.TestTransport=null;
+            await RemotePairChecks(service,null);
+        }
         async Task<JsonNode> SendAfterRevocation(){
             var next=JsonSerializer.SerializeToNode(service.Command("syncInfo",null))!;
             code=((string)next["code"]!).Split('-');

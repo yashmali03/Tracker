@@ -15,4 +15,8 @@ $data=[Convert]::FromBase64String($reply)
 $result=[byte[]]::new(8)
 $aes.Decrypt([byte[]]$data[0..11],[byte[]]$data[12..19],[byte[]]$data[20..35],$result,[Text.Encoding]::ASCII.GetBytes("phone"))
 if([Text.Encoding]::UTF8.GetString($result) -ne "ARK test"){throw "Result mismatch"}
-"PASS Windows and Android packet interoperability"
+$rsa=[Security.Cryptography.RSA]::Create(2048)
+$wrapped=java -cp ".tools;$cp" com.yashmali.arkos.CloudInterop ([Convert]::ToBase64String($rsa.ExportSubjectPublicKeyInfo())) wrap
+$claim=$rsa.Decrypt([Convert]::FromBase64String($wrapped),[Security.Cryptography.RSAEncryptionPadding]::OaepSHA256)
+if($claim.Length -ne 80 -or ($claim -ne 0)){throw "Invalid invitation response"}
+"PASS Windows and Android packet and invitation interoperability"

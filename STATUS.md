@@ -1,4 +1,12 @@
-# ARK OS · Windows and Android 0.10.0
+# ARK OS · Windows and Android 0.11.0
+
+Sync anywhere supports the initial QR scan over mobile data or a separate network. No local IP, port setup or WebDAV is needed. Keep both apps unlocked and online for the first exchange. Existing pairings stay configured. The local-only option still uses Wi-Fi.
+
+Verified 112 automated cases, interrupted-write recovery, live remote pairing with synthetic data, expiry, cancellation, rejection of a replayed claim, Java/.NET invitation and packet interoperability, Android signature and bundled assets, desktop smoke and benchmark checks. Android testing used a simulated camera and a JVM. A physical phone on cellular data remains unverified. The Windows MSI is unsigned.
+
+The personal relay has a 32-namespace limit. A remote pairing temporarily needs a slot for the invitation as well as the permanent pair. Interrupted connections may prevent temporary storage cleanup. If a connection fails after the desktop accepts the phone and before the phone confirms, revoke the incomplete connection on Windows and scan a fresh code.
+
+## Earlier release · Windows and Android 0.10.0
 
 - New QR pairs automatically receive encrypted relay credentials. Existing Wi-Fi pairs can enable Sync anywhere on Windows. Local-only and advanced WebDAV modes remain available.
 - The published relay accepts encrypted phone uploads while the PC is offline. Windows merges them after it wakes and ARK OS unlocks. The phone receives the acknowledgement on a later check.

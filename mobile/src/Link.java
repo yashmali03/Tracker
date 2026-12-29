@@ -26,7 +26,7 @@ final class Link {
   gen.init(new KeyGenParameterSpec.Builder(ALIAS,KeyProperties.PURPOSE_ENCRYPT|KeyProperties.PURPOSE_DECRYPT).setBlockModes(KeyProperties.BLOCK_MODE_GCM).setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE).build());
   return gen.generateKey();
  }
- private static String hex(byte[] bytes){
+ static String hex(byte[] bytes){
   StringBuilder text=new StringBuilder();
   for(byte b:bytes)text.append(String.format(Locale.ROOT,"%02X",b&255));return text.toString();
  }
@@ -42,7 +42,7 @@ final class Link {
   return ip;
  }
  JSONObject info()throws Exception{
-  return new JSONObject().put("relay",prefs.getBoolean("relay",false)).put("cloud",prefs.contains("folder")).put("pending",prefs.getBoolean("pending",false)).put("background",SyncJob.enabled(prefs)).put("syncError",prefs.getString("syncError","")).put("device",prefs.contains("secret")?"ARK OS desktop":"").put("host",prefs.getString("host","")).put("last",prefs.getString("last",""));
+  return new JSONObject().put("remotePair","relay".equals(prefs.getString("host",""))).put("relay",prefs.getBoolean("relay",false)).put("cloud",prefs.contains("folder")).put("pending",prefs.getBoolean("pending",false)).put("background",SyncJob.enabled(prefs)).put("syncError",prefs.getString("syncError","")).put("device",prefs.contains("secret")?"ARK OS desktop":"").put("host",prefs.getString("host","")).put("last",prefs.getString("last",""));
  }
  private void saveFolder(SharedPreferences.Editor edit,JSONObject folder)throws Exception{
     Cipher c=Cipher.getInstance("AES/GCM/NoPadding");c.init(Cipher.ENCRYPT_MODE,key());
@@ -65,6 +65,14 @@ final class Link {
   if(op.equals("syncStart")){
    String host=data.getString("host").trim();privateHost(host);
    if(!prefs.edit().putString("host",host).commit())throw new IOException("Address update failed");return info();
+  }
+  if(op.equals("syncPair")&&"relay".equals(data.optString("host"))){
+   if(prefs.contains("secret"))throw new IOException("Disconnect your existing device first.");
+   JSONObject folder=CloudFolder.pair(data.getString("code"),prefs);
+   SharedPreferences.Editor edit=prefs.edit().clear().putString("host","relay").putString("secret","relay");
+   saveFolder(edit,folder);
+   if(!edit.commit())throw new IOException("Could not save pairing. Revoke it on the PC and retry.");
+   return info();
   }
   if(op.equals("syncPair")){
    String code=data.getString("code").replaceAll("[\\s-]","").toUpperCase(Locale.ROOT);

@@ -25,6 +25,8 @@ import {
 import { RefreshCw, Smartphone } from "lucide-react";
 
 type Info = {
+  invitation?: string;
+  remotePair?: boolean;
   relay?: boolean;
   cloud?: boolean;
   cloudLast?: string;
@@ -266,7 +268,9 @@ export function SyncPanel() {
       op === "syncPair" &&
       mobile &&
       !(await ask(
-        "Pair with " + (scanData?.host || address) + "?",
+        scanData?.host === "relay"
+          ? "Pair with this PC?"
+          : "Pair with " + (scanData?.host || address) + "?",
         "Your records and finances will merge. With Sync anywhere enabled on the PC, encrypted data will sync through ARK OS Sync over Wi-Fi or mobile data.",
         "Pair devices",
       ))
@@ -276,7 +280,9 @@ export function SyncPanel() {
       op === "syncRevoke" &&
       !(await ask(
         "Disconnect device?",
-        "Local records stay on both devices. Revoke access on the PC too.",
+        info?.remotePair && !mobile
+          ? "This clears both encrypted relay files. Saved records remain on each device."
+          : "Local records stay on both devices. Revoke access on the PC too.",
         "Disconnect",
         true,
       ))
@@ -286,7 +292,7 @@ export function SyncPanel() {
     warn("");
     try {
       const i = await call<Info>(
-        !mobile && op === "syncPair" && anywhere ? "syncPairAnywhere" : op,
+        !mobile && op === "syncPair" && anywhere ? "syncInvite" : op,
         mobile ? scanData || { host: address, code } : address,
       );
       if (mobile && op === "syncRevoke") await call("syncReset");
@@ -339,8 +345,9 @@ export function SyncPanel() {
       <div className="stack syncPanel">
         {!paired && (
           <p>
-            Pair once on private Wi-Fi. Your records, notes and finances will
-            merge. Attachments, settings, timers and PINs stay local.
+            Scan once using mobile data or Wi-Fi. Your records, notes and
+            finances will merge. Attachments, settings, timers and PINs stay
+            local.
           </p>
         )}
         {!paired && !mobile && (
@@ -349,7 +356,7 @@ export function SyncPanel() {
               <input
                 type="checkbox"
                 checked={anywhere}
-                disabled={!!info?.code}
+                disabled={busy || !!info?.code || !!info?.invitation}
                 onChange={(e) => allowRelay(e.target.checked)}
               />{" "}
               Sync anywhere
@@ -411,12 +418,14 @@ export function SyncPanel() {
                       Sync now
                     </button>
                   )}
-                  <button
-                    disabled={busy || running}
-                    onClick={() => internet("syncCloudOff")}
-                  >
-                    Stop internet sync
-                  </button>
+                  {!info.remotePair && (
+                    <button
+                      disabled={busy || running}
+                      onClick={() => internet("syncCloudOff")}
+                    >
+                      Stop internet sync
+                    </button>
+                  )}
                 </div>
               </>
             ) : (
@@ -519,7 +528,7 @@ export function SyncPanel() {
                   found={(host, code) => {
                     scanning(false);
                     choose(host);
-                    type(code);
+                    if (host !== "relay") type(code);
                     void command("syncPair", { host, code });
                   }}
                 />
@@ -530,10 +539,10 @@ export function SyncPanel() {
                     disabled={busy}
                     onClick={() => scanning(true)}
                   >
-                    Scan desktop QR
+                    {busy ? "Connecting…" : "Scan desktop QR"}
                   </button>
                   <button onClick={() => enter(!manual)}>
-                    {manual ? "Hide manual entry" : "Enter code manually"}
+                    {manual ? "Hide manual entry" : "Enter local Wi-Fi code"}
                   </button>
                 </>
               ))}
@@ -586,7 +595,11 @@ export function SyncPanel() {
           </>
         ) : (
           <>
-            {(!info?.relay || !info.active) && (
+            {info?.invitation && <PairQR host="relay" code={info.invitation} />}
+            {info?.remotePair && !info.active && <p>Sync paused</p>}
+            {(!paired
+              ? !anywhere
+              : !info?.remotePair && (!info?.relay || !info.active)) && (
               <>
                 <label>
                   Wi-Fi address
@@ -623,11 +636,19 @@ export function SyncPanel() {
         <div className="actions">
           {!paired && (!mobile || (manual && !scan)) && (
             <button
-              disabled={busy || !address || (mobile && !code)}
+              disabled={
+                busy || ((!anywhere || mobile) && !address) || (mobile && !code)
+              }
               className="primary"
               onClick={() => command("syncPair")}
             >
-              {mobile ? "Pair & sync" : info?.code ? "New code" : "Pair phone"}
+              {busy
+                ? "Connecting…"
+                : mobile
+                  ? "Pair & sync"
+                  : info?.code || info?.invitation
+                    ? "New code"
+                    : "Pair phone"}
             </button>
           )}
           {paired && mobile && (
@@ -644,12 +665,13 @@ export function SyncPanel() {
           )}
           {paired &&
             (!mobile || !info.cloud) &&
-            (address !== info?.host || (!mobile && !info?.active)) && (
+            ((!info?.remotePair && address !== info?.host) ||
+              (!mobile && !info?.active)) && (
               <button
                 disabled={busy || !address}
                 onClick={() => command("syncStart")}
               >
-                Connect address
+                {info?.remotePair ? "Resume sync" : "Connect address"}
               </button>
             )}
           {!mobile && info?.active && (

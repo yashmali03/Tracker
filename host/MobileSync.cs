@@ -9,7 +9,7 @@ using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 
-sealed class MobileSync : IDisposable
+sealed partial class MobileSync : IDisposable
 {
     public const int Port = 48721, Limit = 12 * 1024 * 1024;
     readonly string file;
@@ -74,12 +74,12 @@ sealed class MobileSync : IDisposable
         _=Task.Run(()=>Accept(listener));
     }
     public void Resume(){
-        lock(gate)try{if(File.Exists(file)){Load();suspended=false;if(host!=""&&tokenHash!="")Start(host);}}catch(Exception){error="Cannot start sync. Check your network address or select it again.";}
+        lock(gate)try{if(File.Exists(file)){Load();suspended=false;if(!RemoteOnly&&host!=""&&tokenHash!="")Start(host);}}catch(Exception){error="Cannot start sync. Check your network address or select it again.";}
     }
     public bool PairedAndRunning {get{lock(gate)return (server!=null||cloud!=null&&host!="")&&tokenHash!="";}}
     public void Stop(){
         lock(gate){
-            session.Cancel();session.Dispose();session=new();suspended=true;server?.Stop();server=null;code="";
+            session.Cancel();session.Dispose();session=new();suspended=true;server?.Stop();server=null;code=invitation="";
             foreach(var w in waiting.Values)w.TrySetCanceled();
             waiting.Clear();
         }
@@ -103,7 +103,9 @@ sealed class MobileSync : IDisposable
                     try{Persist();}catch{cloud=null;throw;}
                     PublishSoon();break;
                 case "syncStart": Load(); if(tokenHash=="")throw new InvalidOperationException("Pair your phone first.");
-                    Start(data!.GetValue<string>());Persist();break;
+                    if(RemoteOnly){host="relay";suspended=false;PublishSoon();}
+                    else Start(data!.GetValue<string>());
+                    Persist();break;
                 case "syncPause": Stop();host="";if(cert!=null)Persist();break;
                 case "syncCloudOff": StopCloud();Persist();break;
                 case "syncRevoke": StopCloud(); Stop();File.Delete(file);host=device=last=error=tokenHash="";cert?.Dispose();cert=null;break;
@@ -112,7 +114,7 @@ sealed class MobileSync : IDisposable
             }
             if(code!=""&&DateTime.UtcNow>=expires){code="";if(tokenHash=="")Stop();}
             var pin=code==""?"":Convert.ToHexString(SHA256.HashData(cert!.RawData))[..20]+"-"+code;
-            return new {addresses=Addresses(),host,device,code=pin,cloud=cloud!=null,relay=RelayActive,cloudError,cloudLast,active=server!=null||cloud!=null&&host!="",error=cloud==null?error:"",last,port=(server?.LocalEndpoint as IPEndPoint)?.Port??Port};
+            return new {addresses=Addresses(),host,device,code=pin,invitation,remotePair=RemoteOnly,cloud=cloud!=null,relay=RelayActive,cloudError,cloudLast,active=invitation!=""||server!=null||cloud!=null&&host!="",error=cloud==null?error:"",last,port=(server?.LocalEndpoint as IPEndPoint)?.Port??Port};
         }
     }
     async Task Accept(TcpListener listener){
@@ -202,6 +204,7 @@ sealed class MobileSync : IDisposable
         JsonNode config;
         lock(gate){
             if(!RelayActive)return Command(op,null);
+            if(RemoteOnly)op="syncRevoke";
             if(removing)throw new InvalidOperationException("Already disconnecting.");
             removing=true;config=cloud!;
             session.Cancel();session.Dispose();session=new();

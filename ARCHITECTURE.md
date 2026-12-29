@@ -1,6 +1,12 @@
 # ARK OS architecture
 
-## Sync anywhere in 0.10
+## Internet pairing in 0.11
+
+The default QR is ARK2 followed by a pipe and 80 random bytes encoded as Base64. This is a temporary mailbox ID, access credential and encryption key. No IP or arbitrary server URL is accepted. The desktop publishes an encrypted five-minute invitation containing an ephemeral RSA public key. The private key stays in memory. The phone generates independent random mailbox credentials for ongoing sync and wraps them with RSA-OAEP using SHA-256 and MGF1-SHA256. The first accepted response ends the invitation. The phone requires a valid encrypted desktop snapshot under the new credentials before saving them. Cancellation, locking, regeneration and expiry invalidate the local invitation. Remote cleanup is best effort if the PC loses connectivity. Protect the QR like a password while it is live.
+
+Remote pairs use the encrypted relay without binding to TCP 48721. Existing local QR and advanced WebDAV paths remain available. Setting ARK_TEST_LIVE_INVITE=1 for the Windows --test command exercises a synthetic remote invitation on the hosted endpoint. Default checks use a simulated transport, including expiry, cancellation and replay checks.
+
+## Legacy pairing and Sync anywhere in 0.10
 
 The Windows pairing dialog defaults to the hosted relay. Once the phone proves possession of the short-lived pairing code over pinned TLS, Windows generates two independent random 256-bit secrets for payload encryption and relay access. The native phone saves them in its protected folder configuration. Neither secret appears in the QR or the React view. Existing paired installations can explicitly enable the relay on the PC and retrieve credentials during the next authenticated local exchange.
 

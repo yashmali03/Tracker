@@ -1,6 +1,3 @@
-import React from "react";
-import { renderToStaticMarkup } from "react-dom/server";
-import { QRCodeSVG } from "qrcode.react";
 import { chromium } from "playwright-core";
 import { resolve } from "node:path";
 import { existsSync } from "node:fs";
@@ -18,7 +15,7 @@ try {
     errors.push(String(e));
     console.log(String(e));
   });
-  await p.route("**/*", async (route) => {
+  const serve = async (route) => {
     const url = new URL(route.request().url());
     const path = resolve("dist", "." + url.pathname);
     if (
@@ -28,7 +25,8 @@ try {
     )
       await route.fulfill({ path });
     else await route.abort();
-  });
+  };
+  await p.route("**/*", serve);
   await p.addInitScript(() => {
     const rows = new Map();
     let pin = "";
@@ -146,17 +144,58 @@ try {
   await click("More");
   await click("Settings");
   await click("Devices");
-  const code = "A0123456789BCDEF0012-12345678",
-    host = "192.168.1.20";
-  const qr = renderToStaticMarkup(
-    React.createElement(QRCodeSVG, {
-      value: "ARK1|" + host + "|" + code,
-      marginSize: 4,
-      level: "M",
-      size: 480,
-      xmlns: "http://www.w3.org/2000/svg",
-    }),
-  );
+  const code = Buffer.from(Array.from({ length: 80 }, (_, i) => i)).toString(
+      "base64",
+    ),
+    host = "relay";
+  // Exercise the desktop UI with no LAN address. Feed its real SVG to the
+  // simulated phone camera, including the quiet zone and the rendered size.
+  const pc = await browser.newPage({ viewport: { width: 1366, height: 768 } });
+  pc.setDefaultTimeout(7000);
+  await pc.route("**/*", serve);
+  await pc.addInitScript((secret) => {
+    let receive,
+      invitation = "";
+    window.chrome.webview = {
+      addEventListener: (_, fn) => {
+        receive = fn;
+      },
+      postMessage: ({ op, id }) => {
+        let value = true;
+        if (op === "configured") value = false;
+        if (["all", "export", "logins", "history"].includes(op)) value = [];
+        if (op === "syncInvite") invitation = secret;
+        if (op === "syncPause") invitation = "";
+        if (op.startsWith("sync"))
+          value = {
+            invitation,
+            host: "",
+            device: "",
+            addresses: [],
+            active: !!invitation,
+          };
+        setTimeout(() => receive({ data: { id, value } }), 5);
+      },
+    };
+  }, code);
+  await pc.goto("https://ark.invalid/index.html");
+  const push = (name) =>
+    pc.getByRole("button", { name, exact: true }).first().click();
+  for (let j = 0; j < 2; j++) {
+    await pc.locator(".pinCells input").fill("7150");
+    await push(j ? "Save PIN" : "Continue");
+  }
+  await pc.locator(".hero").waitFor();
+  await push("Settings");
+  await push("Devices");
+  await push("Pair phone");
+  const qr = await pc
+    .locator(".pairQR svg")
+    .evaluate((el) => new XMLSerializer().serializeToString(el));
+  assert.equal(await pc.getByText("Wi-Fi address").count(), 0);
+  await push("Cancel pairing");
+  await pc.locator(".pairQR svg").waitFor({ state: "hidden" });
+  await pc.close();
   await p.evaluate(async (svg) => {
     const picture = new Image();
     picture.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
@@ -177,7 +216,7 @@ try {
   await measure("Pairing");
   await p.screenshot({ path: ".tools/android-pair.png" });
   await click("Scan desktop QR");
-  await p.getByText("Pair with " + host + "?", { exact: true }).waitFor();
+  await p.getByText("Pair with this PC?", { exact: true }).waitFor();
   assert.equal(await p.evaluate(() => window.track.readyState), "ended");
   await click("Pair devices");
   await p.getByText("Sync complete").waitFor();
