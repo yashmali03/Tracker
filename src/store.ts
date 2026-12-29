@@ -85,6 +85,7 @@ type State = {
   ready: boolean;
   error: string;
   busy: number;
+  budgetContext?: { book: string; unit: string };
   page: string;
   day: string;
   editing?: Item;
@@ -128,7 +129,7 @@ export function notify(notice: string) {
   message = window.setTimeout(() => set({ notice: "" }), 3000);
 }
 export const go = (page: string, day = date()) =>
-  set({ page, day, modal: "", editing: undefined });
+  set({ page, day, modal: "", editing: undefined, budgetContext: undefined });
 let opening = 0;
 export function edit(editing: Item) {
   const token = ++opening;

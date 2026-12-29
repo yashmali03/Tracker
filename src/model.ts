@@ -21,6 +21,8 @@ export const kinds = [
   "Review",
   "Reminder",
   "Transaction",
+  "Budget",
+  "Executive",
 ] as const;
 export type Kind = (typeof kinds)[number];
 export type Item = {
@@ -67,6 +69,12 @@ export type Item = {
   zone?: string;
   capacity?: number;
   assignee?: string;
+  book?: string;
+  bill?: string;
+  account?: string;
+  contact?: string;
+  nextStep?: string;
+  direction?: string;
   cleared?: string;
   position?: string;
   weekdays?: string;

@@ -25,6 +25,12 @@ static class Smoke
             await Wait("document.querySelector('[aria-label=Title]')");
             await core.ExecuteScriptAsync("(()=>{let t=document.querySelector('[aria-label=Title]');Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(t,'" + s + "');t.dispatchEvent(new Event('input',{bubbles:true}))})()");
         }
+        async Task Fill(string label, string value)
+        {
+            var query = "Array.from(document.querySelectorAll('[role=dialog] input')).find(t=>t.getAttribute('aria-label')==='" + label + "'||t.closest('label')?.innerText.trim()==='" + label + "')";
+            await Wait(query);
+            await core.ExecuteScriptAsync("(()=>{const t=" + query + ";Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(t,'" + value + "');t.dispatchEvent(new Event('input',{bubbles:true}))})()");
+        }
         async Task Pin(string value, string label)
         {
             await Wait("document.querySelector('.pinCells input')");
@@ -138,6 +144,23 @@ static class Smoke
             await core.ExecuteScriptAsync("document.querySelector('[role=alertdialog] .primary').click()");
             await Wait("document.querySelector('.arkToast')?.innerText.includes('Task deleted') && !document.querySelector('[role=dialog]')");
             await Click("Dismiss message"); await Wait("!document.querySelector('.arkToast')");
+            await Click("CEO Office"); await Click("New objective"); await Title("Expand distribution");
+            await Fill("Current result", "6"); await Fill("Target", "10"); await Fill("Owner", "Operations"); await Click("Save");
+            await Wait("document.querySelector('main').innerText.includes('Expand distribution')");
+            await Click("Risk"); await Click("New risk"); await Title("Supplier delays"); await Fill("Likelihood (1–5)", "4"); await Fill("Impact (1–5)", "5"); await Click("Save");
+            await Wait("document.body.innerText.includes('20 / 25')");
+            await Click("Briefing"); await Task.Delay(2800); using (var shot = File.Create("office.png")) await core.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Png, shot);
+            await Click("Budget"); await Click("Company"); await Click("Set limit"); await Title("Operations"); await Fill("Amount", "25000"); await Click("Save");
+            await Wait("document.querySelector('main').innerText.includes('Operations')");
+            await Click("Add expense"); await Title("Supplies"); await Fill("Amount", "1250"); await Fill("Category", "Operations"); await Click("Save");
+            await Wait("document.querySelector('main').innerText.includes('5% used')");
+            await Click("Personal"); await Wait("!document.querySelector('main').innerText.includes('Supplies')"); await Click("Company");
+            await Task.Delay(2600); using (var shot = File.Create("budget.png")) await core.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Png, shot);
+            await Click("Monthly plan"); await Click("Transactions"); await Click("Bills & savings"); await Click("Year & forecast");
+            await Wait("document.body.innerText.includes('Estimated closing balance')");
+            await Click("CEO Office"); await Wait("document.body.innerText.includes('Supplier delays')");
+            await Click("Save board brief"); await Wait("document.querySelector('.tiptap')?.innerText.includes('Expand distribution')");
+            await Click("Close");
             File.AppendAllText(log, "PASS native desktop smoke test"); Result = 0;
         }
         catch (Exception ex) { File.AppendAllText(log, ex.ToString()); await core.ExecuteScriptAsync("delete document.body.dataset.dirty"); }

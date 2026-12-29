@@ -15,6 +15,7 @@ export function Ledger() {
       (i) =>
         active(i) &&
         i.kind === "Transaction" &&
+        i.book !== "Company" &&
         i.unit === currency &&
         i.day?.startsWith(day.slice(0, 7)),
     )

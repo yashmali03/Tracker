@@ -1,0 +1,262 @@
+.biz,
+.bizGrid,
+.bizGrid > * {
+  min-width: 0;
+}
+.bizTools,
+.bizRow,
+.bizStats,
+.bizGrid,
+.bizYear {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.bizTools {
+  justify-content: space-between;
+}
+.bizTools input,
+.bizTools select {
+  width: auto;
+  max-width: 100%;
+}
+.bizTools .bizUnit {
+  width: 6rem;
+}
+.bizTools > .inline {
+  flex-wrap: wrap;
+}
+.bizGrid,
+.bizStats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 16px;
+}
+.bizStats {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  align-items: stretch;
+  gap: 12px;
+}
+.bizStats > * {
+  background: var(--panel);
+  padding: 1.15rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  border-radius: 20px;
+  align-items: start;
+  justify-content: center;
+  overflow-wrap: anywhere;
+  white-space: normal;
+  text-align: left;
+}
+.bizStats > :first-child {
+  background: var(--accent);
+  color: #10211f;
+}
+.bizStats > :first-child small,
+.bizStats > :first-child strong {
+  color: inherit;
+}
+.bizStats strong {
+  font-size: clamp(1.05rem, 1.45vw, 1.75rem);
+  letter-spacing: -0.035em;
+  line-height: 1.25;
+}
+.bizRow,
+.bizLine,
+.bizLink,
+.bizYear {
+  background: transparent;
+  width: 100%;
+  text-align: left;
+  justify-content: flex-start;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  border-radius: 0;
+}
+.bizRow,
+.bizLine,
+.bizYear {
+  padding: 0.9rem 0.25rem;
+  border-top: 1px solid var(--stroke);
+}
+.bizLine,
+.bizLink {
+  display: grid;
+  gap: 6px;
+}
+.bizLink,
+.bizRow > .grow {
+  width: auto;
+  min-width: 7rem;
+  flex: 1 1 11rem;
+  padding: 0.25rem 0;
+}
+.bizRow small {
+  display: block;
+  color: var(--muted);
+}
+.biz .tabs {
+  flex-wrap: wrap;
+}
+.biz button.bizLine:hover,
+.biz button.bizRow:hover,
+.biz button.bizYear:hover,
+.bizYear[aria-pressed="true"] {
+  background: var(--tone);
+  border-radius: 12px;
+}
+.biz button.bizLink:hover {
+  background: none;
+  color: var(--blue);
+}
+.biz .bizYear {
+  display: grid;
+  grid-template-columns: 1fr repeat(3, minmax(0, 1.2fr));
+  font-size: 0.85rem;
+  gap: 6px;
+}
+.bizYear > :not(:first-child) {
+  text-align: right;
+}
+.bizForm {
+  margin-top: 1rem;
+}
+.biz .bizYear,
+.biz button.bizRow,
+.biz button.bizLine,
+.biz button.bizLink {
+  border: none;
+  box-shadow: none;
+  justify-content: stretch;
+  border-radius: 12px;
+}
+.biz button.bizLink {
+  padding: 0.3rem;
+  text-align: left;
+}
+.biz button.bizLine,
+.biz button.bizRow {
+  padding: 0.75rem 0.55rem;
+  margin-block: 4px;
+  background: var(--soft);
+}
+.biz button.bizLine > .line,
+.biz .bar {
+  width: 100%;
+}
+.biz button.bizLine,
+.biz button.bizLink {
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: stretch;
+  align-content: start;
+}
+.biz button.bizLink:hover {
+  background: var(--tone);
+}
+.biz .panel h2 {
+  margin-top: 0.65rem;
+}
+.biz .panel > p {
+  margin: 0.45rem 0 0.85rem;
+}
+.biz .bizYear {
+  border-top: 1px solid var(--stroke);
+}
+.bizTrend {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  align-items: end;
+  gap: 3px;
+  margin: 1rem 0;
+}
+.bizTrend button {
+  padding: 0 2px;
+  gap: 4px;
+  display: flex;
+  flex-direction: column;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+}
+.bizTrend button:hover,
+.bizTrend button[aria-pressed="true"] {
+  background: var(--tone);
+}
+.bizTrend button span {
+  display: flex;
+  align-items: end;
+  height: 88px;
+  width: 100%;
+  justify-content: center;
+  gap: 2px;
+}
+.bizTrend i {
+  display: block;
+  width: 34%;
+  border-radius: 4px 4px 0 0;
+  background: var(--blue);
+}
+.bizTrend i + i {
+  background: #f3ad77;
+}
+.bizTrend small {
+  font-size: 0.7rem;
+}
+.biz .bizStats > button:hover {
+  box-shadow: inset 0 0 0 2px var(--edge);
+}
+.biz .bizStats > button:first-child:hover {
+  filter: brightness(0.94);
+}
+.biz .bizStats > button {
+  white-space: normal;
+  text-align: left;
+  justify-content: center;
+  align-items: flex-start;
+}
+.bizGrid .stack {
+  align-self: start;
+}
+.biz .panel {
+  align-self: start;
+}
+.biz .bizRow small {
+  font-weight: 480;
+}
+.biz .panel header {
+  flex-wrap: wrap;
+}
+.bizHistory {
+  padding: 12px;
+}
+.bizHistory p {
+  margin-block: 0.5rem;
+}
+
+.bizForm > .actions {
+  position: sticky;
+  bottom: 0;
+  background: var(--panel);
+  padding: 12px 0;
+}
+.biz input[type="range"] {
+  accent-color: var(--accent);
+}
+@media (max-width: 920px) {
+  .bizGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .bizStats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+:root[data-zoom="large"] .bizGrid {
+  grid-template-columns: minmax(0, 1fr);
+}
+:root[data-zoom="large"] .bizStats {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}

@@ -1,10 +1,32 @@
-# ARK OS · Windows preview 0.3.1
+# ARK OS · Windows preview 0.4.0
 
 ARK OS is a local planner for Windows x64. This is a working preview with an incomplete feature set. See [implementation and test notes](STATUS.md) before using it for important records.
 
+[Download the latest Windows installer](https://github.com/yashmali03/Tracker/releases/latest/download/ARK-OS.msi) · [Release history](https://github.com/yashmali03/Tracker/releases)
+
+## CEO Office
+
+Use the briefcase in the sidebar or press Ctrl+K and choose Open CEO Office. The briefing collects overdue and upcoming reviews, assigned tasks, company cash flow, strategic objectives, key metrics, risk scores and decisions. Select a summary card to filter its register.
+
+- Set an owner, due or review date, stage, next action, project and optional reminder. Use the arrow beside a record to draft an assigned task. Save the draft to place it in Tasks. Delegation lists tasks with an assignee. Names are local labels and do not send assignments.
+- Record objectives and KPIs with current values, units, targets and a higher or lower success direction. Open an existing record for earlier saved values. Record decisions with options and rationale. Save meeting notes and use the calendar icon to draft an event. Linked drafts are independent after saving.
+- Track stakeholders, initiatives, hiring stages and sales deals. Win probability weights open pipeline amounts for the reporting currency. A risk uses likelihood and impact from 1 to 5. The briefing flags a product of 15 or more.
+- Select **Save board brief** to create an editable dated review in Review Center. This includes executive records, assigned tasks, projects and goals, with current company net activity and weighted pipeline. Review the contents before sharing. Nothing is sent automatically.
+
+## Budget
+
+Choose the wallet in the sidebar. Select Personal or Company, a month and a three-letter currency code. The existing personal Life Tracker ledger and Personal budget share transactions. The Company ledger stays separate. The currency selector filters records and does not convert amounts.
+
+1. Under Monthly plan, add an opening balance, expected income and expense category limits. Opening balances are entered per month. Copy last month brings forward missing income and expense plans only.
+2. Use Income or Add expense for actuals. Match the expense category to a limit. Matching ignores case and surrounding spaces. Review overspending and unplanned categories in Overview. Search Transactions, mark cleared payments, edit entries and export the filtered ledger as CSV.
+3. Under Bills & savings, set the first due date and optional last due date of monthly bills. A due date beyond month end moves to the last day. Use Record payment once per bill per month. It posts an expense on the due date. Entering a separate manual transaction does not mark a bill paid. Include recurring costs in spending limits. Savings goals are tracked manually outside the ledger.
+4. Year & forecast shows the calendar year in the chosen currency. Select a month and adjust income and expense assumptions to model the closing balance. These controls do not save changes to the plan. The estimate assumes category limits are spent in full. All amounts use two decimal places.
+
+These local planning tools have no bank sync, live collaboration, payroll processing or automated money movement.
+
 ## Start
 
-**Upgrading from 0.1 or 0.2** — Save your work, make a manual backup and quit the earlier build, including its tray icon, before running the MSI. The app backs up schema 2 or 3 before migrating to schema 4. Older builds cannot open the upgraded database.
+**Upgrading from an earlier release** — Save your work, make a manual backup and quit the earlier build, including its tray icon, before running the MSI. The app backs up schema 2 or 3 before migrating to schema 4. Version 0.3 already uses schema 4. Use 0.4 or later after saving new executive or budget records. Older builds cannot open the upgraded database.
 
 **First login** — Enter your existing startup passphrase once if you used one. Choose and confirm four digits, including any leading zero. There is no default PIN or in-app reset for a forgotten PIN. Press Enter or the arrow to submit. The app asks on every launch, manual lock and local date change. Click the padlock in the toolbar to lock without closing. In Settings → Privacy & data, enter the current PIN and the new PIN twice to change it. Login history lists the first login time and successful unlock count for each day. Failed attempts do not count. Five consecutive wrong PINs trigger a 30-second delay that increases with additional failures.
 

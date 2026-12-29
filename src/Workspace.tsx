@@ -38,6 +38,8 @@ import Folders from "./Folders";
 import { recordReadings, readings, goalValue } from "./planning";
 import { TaskTools } from "./TaskTools";
 import { types } from "./main";
+const Budget = lazy(() => import("./Budget"));
+const Office = lazy(() => import("./Office"));
 const Settings = lazy(() => import("./Settings"));
 const Report = lazy(() => import("./Report"));
 export default function Workspace() {
@@ -50,6 +52,8 @@ export default function Workspace() {
     all = items.filter(active),
     tasks = all.filter((i) => i.kind === "Task"),
     times = all.filter((i) => i.kind === "Time");
+  if (page === "Budget") return <Budget />;
+  if (page === "CEO Office") return <Office />;
   if (page === "Settings") return <Settings />;
   if (page === "Analytics" || page === "Review Center")
     return <Report review={page === "Review Center"} />;

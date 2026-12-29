@@ -4,6 +4,8 @@ import { createRoot } from "react-dom/client";
 import { format, parseISO } from "date-fns";
 import {
   PanelsTopLeft,
+  BriefcaseBusiness,
+  WalletCards,
   CalendarDays,
   Sun,
   SquareCheckBig,
@@ -58,6 +60,7 @@ import {
 import { active, date, Item, kinds, Kind } from "./model";
 import Dashboard, { Customize } from "./Dashboard";
 import { Icon, Modal } from "./ui";
+const BusinessEditor = lazy(() => import("./BusinessEditor"));
 const Editor = lazy(() => import("./Editor"));
 const Workspace = lazy(() => import("./Workspace"));
 const Focus = lazy(() => import("./Focus"));
@@ -75,6 +78,8 @@ const nav = {
   Journal: BookOpen,
   "Knowledge Vault": LibraryBig,
   "Life Tracker": Activity,
+  "CEO Office": BriefcaseBusiness,
+  Budget: WalletCards,
   Analytics: ChartColumn,
   "Review Center": ClipboardCheck,
   Archive,
@@ -313,7 +318,7 @@ function Shell() {
             p.pins,
             pages.slice(0, 5),
             pages.slice(5, 10),
-            pages.slice(10, 16),
+            pages.slice(10, -1),
           ].map((group, j) => {
             const links = group.filter((n) => j === 0 || !p.pins.includes(n));
             return links.length ? (
@@ -475,7 +480,12 @@ function App() {
       )}
       <Desktop />
       <Reminders />
-      {editing && <Editor key={editing.id} initial={editing} />}
+      {editing &&
+        (["Executive", "Budget"].includes(editing.kind) ? (
+          <BusinessEditor key={editing.id} initial={editing} />
+        ) : (
+          <Editor key={editing.id} initial={editing} />
+        ))}
       {modal === "layout" ? <Customize /> : modal && <Palette />}
       {error && (
         <Modal title="ARK OS needs attention" close={() => set({ error: "" })}>

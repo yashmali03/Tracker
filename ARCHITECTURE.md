@@ -24,6 +24,12 @@ Record IDs are stable UUIDs. System rows use reserved keys. Links reference both
 
 SQLite uses foreign keys, WAL and FULL synchronous mode. Backups use the SQLite backup API, integrity checks and foreign-key checks. Completed snapshots receive unique filenames after verification. The application creates a safety copy before restore. Versions 2, 3 and 4 can be restored. Store media on a separate disk for disaster recovery.
 
+## Executive and budget records
+
+Budget and Executive are additional record kinds in the schema 4 store. Their edits, search index, snapshots and archive flags use the existing SQLite transaction mechanism. BusinessEditor.tsx manages the typed fields. Office.tsx, Budget.tsx and business.ts build projections without seeding live data. Transactions without an explicit ledger belong to Personal. Monetary totals use rounded integer hundredths, grouped by ledger, currency and month. A payment references a monthly bill by ID. An active expense for that bill in the same period counts as posted. The user-defined opening balance plus income minus spending gives the closing balance. The bill preview subtracts only unposted commitments. Savings progress is independent of cash.
+
+Board briefs save current values as standalone Review records. Generated calendar and task drafts copy the source information. Changes to a draft never update the original executive record. Access control remains per workspace. Personal and Company are reporting filters within a shared database and credential.
+
 ## Time and measurement
 
 - UTC ISO timestamps represent creation, updates and completions. YYYY-MM-DD and HH:mm represent local civil dates and times. The original IANA zone anchors timed events. date-fns-tz projects occurrences into local time. The calendar splits overnight blocks across local dates. ICS supports TZID, weekly weekday sets, count, interval, EXDATE, same-time RDATE, detached date exceptions and selected monthly BYSETPOS rules. Imported event UIDs serve as external keys. The original event component supplies alarm and vendor properties on export. Unsupported recurrence patterns need manual handling.

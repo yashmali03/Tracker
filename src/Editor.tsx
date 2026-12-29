@@ -238,9 +238,17 @@ export default function Editor({ initial }: { initial: Item }) {
     }
     if (
       row.kind === "Transaction" &&
-      (!row.day || !row.value || !row.type || !row.unit?.match(/^[A-Z]{3}$/))
+      (!row.day ||
+        !row.value ||
+        row.value < 0.01 ||
+        row.value > 999999999999 ||
+        Math.abs(row.value * 100 - Math.round(row.value * 100)) > 0.01 ||
+        !["Income", "Expense"].includes(row.type || "") ||
+        !row.unit?.match(/^[A-Z]{3}$/))
     ) {
-      notify("Set a date, positive amount, type and 3-letter currency");
+      notify(
+        "Set a date, positive amount with up to two decimals, type and 3-letter currency",
+      );
       return;
     }
     if (row.kind === "Reminder" && !row.remind) {
@@ -379,9 +387,20 @@ export default function Editor({ initial }: { initial: Item }) {
         ) : (
           <input
             type={type}
+            list={
+              k === "Transaction" && key === "category"
+                ? "budgetCategories"
+                : undefined
+            }
             min={type === "number" ? 0 : undefined}
             step={
-              key === "interval" ? 1 : type === "number" ? "any" : undefined
+              key === "interval"
+                ? 1
+                : key === "value" && k === "Transaction"
+                  ? 0.01
+                  : type === "number"
+                    ? "any"
+                    : undefined
             }
             {...props}
           />
@@ -688,6 +707,27 @@ export default function Editor({ initial }: { initial: Item }) {
               )}
               {k === "Transaction" && (
                 <>
+                  <datalist id="budgetCategories">
+                    {Array.from(
+                      new Set(
+                        items
+                          .filter(
+                            (r) =>
+                              r.kind === "Budget" &&
+                              active(r) &&
+                              r.type === "Expense limit" &&
+                              r.book === (i.book || "Personal") &&
+                              r.unit === i.unit &&
+                              r.day?.slice(0, 7) === i.day?.slice(0, 7),
+                          )
+                          .map((r) => r.title),
+                      ),
+                    ).map((name) => (
+                      <option key={name}>{name}</option>
+                    ))}
+                  </datalist>
+                  {field("book", "Ledger", "", ["Personal", "Company"])}
+                  {field("account", "Account or payment method")}
                   {field("type", "Transaction", "", ["Expense", "Income"])}
                   {field("value", "Amount", "number")}
                   {field("unit", "Currency (e.g. USD)")}
@@ -995,6 +1035,7 @@ export default function Editor({ initial }: { initial: Item }) {
                   edit({
                     ...i,
                     id: uid(),
+                    bill: undefined,
                     sourceUid: undefined,
                     override: undefined,
                     calendarData: undefined,

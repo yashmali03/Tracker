@@ -1,6 +1,13 @@
-# ARK OS 0.3.1 · Windows preview
+# ARK OS 0.4.0 · Windows preview
 
 The Windows build opens full screen and now requires a four-digit PIN. Save a manual backup in your existing app and quit it completely before upgrading. Never open the migrated database with an older build. This release has outstanding validation and feature gaps, detailed below.
+
+## What's new in 0.4.0
+
+- Office.tsx, BusinessEditor.tsx and business.ts add executive briefing, objectives, KPIs, decisions, meetings, risk assessment, sales pipeline, stakeholders, initiatives, hiring, delegated tasks, calendar and follow-up drafts, and editable board briefs. Prior values appear in change history.
+- Budget.tsx, Ledger.tsx, Editor.tsx and business.css add separate company and personal views, monthly limits and income plans, ledger filtering, account fields, bill payment records, savings goals, cash-flow scenarios and annual charts. Existing unclassified transactions appear in Personal.
+- Store.cs, store.ts, main.tsx, model.ts, Workspace.tsx and transfer.ts connect the new records to search, storage, import and export, settings backups, command palette and navigation. No schema change is required for 0.3 users.
+- Tests in tests/business.test.tsx and host/Smoke.cs cover the added workflows. The tools operate locally. Names do not grant access or deliver assignments. A board brief can contain confidential notes. Review it before sharing. The planner uses two-decimal currencies without conversion, manual opening balances and explicit payment posting. It does not provide bank or CRM synchronization, a shared approval service or statutory accounting.
 
 ## What's new in 0.3.1
 
@@ -50,7 +57,7 @@ The Windows build opens full screen and now requires a four-digit PIN. Save a ma
 ## Phase 6 · Validation and delivery
 
 - Files include tests/core.test.tsx, tests/upgrade.test.tsx, host/Smoke.cs, Benchmark.cs, Checks.cs, installer.wxs, build.ps1, verify-package.ps1, README.md and ARCHITECTURE.md.
-- The frontend suite passed 44 tests across four files including tests/release.test.tsx and tests/feedback.test.tsx with TZ set to America/New_York. TypeScript and production bundling passed. Vite reports a size warning for the lazily loaded writing editor.
+- The frontend suite passed 57 tests across five files including tests/release.test.tsx and tests/feedback.test.tsx with TZ set to America/New_York. TypeScript and production bundling passed. Vite reports a size warning for the lazily loaded writing editor.
 - The desktop test checks the native full-screen bounds, visible exit control, F11 and Escape handling, 1366 × 768, 1720 × 960 and 880 × 640 test windows, text scaling at 100%, 150% and 200%, theme persistence, quick capture, command palette, calendar, writing, tasks, sessions, tracker, journal, backup and navigation. Key events are dispatched by the test harness. Text scaling checks measure horizontal overflow on Command Center, not every view or Windows DPI combination.
 - The benchmark uses 10,000 tasks, 5,000 notes, 2,000 events, 500 projects and 25 habits with three years of daily values. See the release checks below. Database measurements exclude UI layout, startup and rendering.
 - tests/durability.mjs opens the real migrations in a disposable SQLite database, interrupts a WAL writer with pending changes and checks integrity, the search index and rollback. This passed. It does not simulate physical power loss. Automated axe checks cover the editor tab and checklist fixture with color contrast excluded. The desktop test includes a blocked external fetch through the document policy. A full traffic audit of the runtime is outstanding.
@@ -58,8 +65,10 @@ The Windows build opens full screen and now requires a four-digit PIN. Save a ma
 
 ### Release checks
 
-All three native checks returned exit code 0 against release/app/Ark.exe version 0.3.1. PIN checks covered invalid lengths, leading zeros, failed attempts, retry delay, duplicate enrollment, current-PIN verification, PIN change, local year rollover, restart and single-row daily accounting. The WebView test also changed the PIN in Settings and used the new value after reloading.
+All three native checks returned exit code 0 against release/app/Ark.exe version 0.4.0. PIN checks covered invalid lengths, leading zeros, failed attempts, retry delay, duplicate enrollment, current-PIN verification, PIN change, local year rollover, restart and single-row daily accounting. The WebView test also changed the PIN in Settings and used the new value after reloading.
+
+The 0.4 desktop workflow saved a measurable objective and a high risk, created a company budget and transaction, checked 5% utilization and personal isolation, navigated spending and forecasts, and saved a board brief. The 13 business tests also cover payment cancellation and posting, currency boundaries, copying plans, calendar drafts and sales probabilities.
 
 The desktop test opened the new deletion dialog, verified Cancel had focus, cancelled deletion and quitting, checked that a draft survived, deleted the disposable task and dismissed its in-app toast. Frontend checks covered Escape, return focus, duplicate dialogs, locking and validation messages.
 
-Command Center had no horizontal overflow at the three tested scales. A small navigation sample measured a 17 ms average frame interval over 187 frames and a 26 ms mean time to a second animation callback after 13 clicks. These measurements exclude full data rendering under heavy load. The synthetic database benchmark inserted 17,525 records in 27,536 ms, read them in 308 ms and returned 34 search results in 82 ms during concurrent packaging. WiX extraction and SHA-256 comparison verified all 500 packaged files against release/app.
+Command Center had no horizontal overflow at the three tested scales. A small navigation sample measured a 17 ms average frame interval over 180 frames and a 23 ms mean time to a second animation callback after 13 clicks. These measurements exclude full data rendering under heavy load. The synthetic database benchmark inserted 17,525 records in 7,762 ms, read them in 85 ms and returned 34 search results in 23 ms. WiX extraction and SHA-256 comparison verified all 508 packaged files against release/app.

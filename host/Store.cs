@@ -79,7 +79,7 @@ sealed class Store : IDisposable
                 string Get(string key) => item[key]?.GetValue<string>() ?? "";
                 var id = Get("id"); var kind = Get("kind");
                 if (kind == "delete") { Run("DELETE FROM records WHERE id=$p0", id); continue; }
-                if (!"Task Event Project Note Habit Goal Journal Tracker Review Time Settings Timer Reminder Transaction".Split().Contains(kind)) throw new InvalidDataException("Unknown record type");
+                if (!"Task Event Project Note Habit Goal Journal Tracker Review Time Settings Timer Reminder Transaction Budget Executive".Split().Contains(kind)) throw new InvalidDataException("Unknown record type");
                 string doc = "";
                 if (item.ContainsKey("rich") || item.ContainsKey("markdown"))
                 {

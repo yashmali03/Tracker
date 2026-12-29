@@ -34,6 +34,15 @@ export function encode(type: string, items: Item[]) {
       "value",
       "unit",
       "logs",
+      "book",
+      "type",
+      "account",
+      "cleared",
+      "assignee",
+      "status",
+      "target",
+      "nextStep",
+      "contact",
     ] as const;
     return [
       keys.join(","),
