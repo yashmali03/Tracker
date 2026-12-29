@@ -23,6 +23,10 @@ public final class SyncJob extends JobService {
  private final Map<Integer,Future<?>> jobs=new HashMap<>();
 
  static boolean enabled(SharedPreferences p){return p.contains("secret")&&p.getBoolean("auto",true);}
+ static void reset(Context ctx){
+  JobScheduler scheduler=ctx.getSystemService(JobScheduler.class);
+  scheduler.cancel(RECURRING);scheduler.cancel(EXIT);schedule(ctx,false);
+ }
  static void schedule(Context ctx,boolean soon){
   SharedPreferences prefs=ctx.getSharedPreferences("link",0);
   JobScheduler scheduler=ctx.getSystemService(JobScheduler.class);
@@ -30,7 +34,7 @@ public final class SyncJob extends JobService {
   int id=soon?EXIT:RECURRING;
   if(scheduler.getPendingJob(id)!=null)return;
   JobInfo.Builder job=new JobInfo.Builder(id,new ComponentName(ctx,SyncJob.class))
-    .setRequiredNetwork(new NetworkRequest.Builder().addTransportType(NetworkCapabilities.TRANSPORT_WIFI).build())
+    .setRequiredNetwork(prefs.contains("folder")?new NetworkRequest.Builder().addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET).build():new NetworkRequest.Builder().addTransportType(NetworkCapabilities.TRANSPORT_WIFI).build())
     .setBackoffCriteria(60000,JobInfo.BACKOFF_POLICY_EXPONENTIAL);
   if(soon)job.setMinimumLatency(5000);
   else job.setPeriodic(15*60*1000L).setPersisted(true);
@@ -47,7 +51,7 @@ public final class SyncJob extends JobService {
    try{exchange(prefs,stamp);}
    catch(Exception ex){
     if(eligible(prefs,stamp)){
-     prefs.edit().putString("syncError","Last background sync did not finish. Check Wi-Fi and open the PC tray app.").apply();
+     prefs.edit().putString("syncError",prefs.contains("folder")?"Check your internet connection and sync folder.":"Last background sync did not finish. Check Wi-Fi and open the PC tray app.").apply();
     }
    }
    new Handler(Looper.getMainLooper()).post(()->{if(jobs.remove(id)!=null)jobFinished(params,false);});
@@ -80,6 +84,9 @@ public final class SyncJob extends JobService {
    }
    if(!eligible(prefs,stamp))return;
    JSONObject result=new Link(prefs).run("syncSend",new JSONObject().put("changes",changes));
+   if(result.optBoolean("pending")||result.optBoolean("unchanged")){
+    prefs.edit().remove("syncError").apply();return;
+   }
    JSONArray remote=result.getJSONArray("rows"),conflicts=result.getJSONArray("conflicts");
    Set<String> keep=new HashSet<>(),seen=new HashSet<>();
    for(int i=0;i<conflicts.length();i++)keep.add(conflicts.getString(i));
@@ -102,6 +109,7 @@ public final class SyncJob extends JobService {
    synchronized(gate){
     if(!eligible(prefs,stamp))return;
     MainActivity.persist(db,updates,baseline);
+    if(prefs.contains("folder"))CloudFolder.applied(prefs,result.optString("etag",null),!keep.isEmpty());
     prefs.edit().putString("last",Instant.now().toString())
       .putBoolean("refresh",prefs.getBoolean("refresh",false)||updates.length()>0)
       .putString("syncError",keep.isEmpty()?"":"Open Devices to resolve conflicting changes.").apply();

@@ -42,10 +42,22 @@ final class Link {
   return ip;
  }
  JSONObject info()throws Exception{
-  return new JSONObject().put("background",SyncJob.enabled(prefs)).put("syncError",prefs.getString("syncError","")).put("device",prefs.contains("secret")?"ARK OS desktop":"").put("host",prefs.getString("host","")).put("last",prefs.getString("last",""));
+  return new JSONObject().put("cloud",prefs.contains("folder")).put("pending",prefs.getBoolean("pending",false)).put("background",SyncJob.enabled(prefs)).put("syncError",prefs.getString("syncError","")).put("device",prefs.contains("secret")?"ARK OS desktop":"").put("host",prefs.getString("host","")).put("last",prefs.getString("last",""));
  }
  JSONObject run(String op,JSONObject data)throws Exception{
   if(op.equals("syncInfo"))return info();
+  if(op.equals("syncCloudOff")||op.equals("syncCloudJoin")){
+   SharedPreferences.Editor edit=prefs.edit().remove("folder").remove("folderIV").remove("pending").remove("seq").remove("etag").remove("sent").remove("syncError");
+   if(op.equals("syncCloudJoin")){
+    JSONObject result=exchange(prefs.getString("host",""),prefs.getString("pin",""),new JSONObject().put("token",token()).put("cloud",true));
+    JSONObject folder=result.getJSONObject("folder");
+    Cipher c=Cipher.getInstance("AES/GCM/NoPadding");c.init(Cipher.ENCRYPT_MODE,key());
+    byte[] encrypted=c.doFinal(folder.toString().getBytes(StandardCharsets.UTF_8));
+    edit.putString("folder",Base64.encodeToString(encrypted,2)).putString("folderIV",Base64.encodeToString(c.getIV(),2)).putLong("seq",folder.optLong("seq"));
+   }
+   if(!edit.commit())throw new IOException("Unable to save sync settings.");
+   return info();
+  }
   if(op.equals("syncBackground")){prefs.edit().putBoolean("auto",!SyncJob.enabled(prefs)).remove("syncError").apply();return info();}
   if(op.equals("syncRevoke")){if(!prefs.edit().clear().commit())throw new IOException("Disconnect failed");return info();}
   if(op.equals("syncStart")){
@@ -64,6 +76,12 @@ final class Link {
    return info();
   }
   if(!op.equals("syncSend")||!prefs.contains("secret"))throw new IOException("Pair this phone first.");
+  if(prefs.contains("folder")){
+   Cipher c=Cipher.getInstance("AES/GCM/NoPadding");
+   c.init(Cipher.DECRYPT_MODE,key(),new GCMParameterSpec(128,Base64.decode(prefs.getString("folderIV",""),0)));
+   JSONObject config=new JSONObject(new String(c.doFinal(Base64.decode(prefs.getString("folder",""),0)),StandardCharsets.UTF_8));
+   return new CloudFolder(config,prefs).exchange(data.getJSONArray("changes"));
+  }
   return exchange(prefs.getString("host",""),prefs.getString("pin",""),new JSONObject().put("token",token()).put("changes",data.getJSONArray("changes")));
  }
  static JSONObject exchange(String host,final String pin,JSONObject payload)throws Exception{

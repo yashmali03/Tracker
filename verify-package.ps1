@@ -6,7 +6,7 @@ $metadata=$root+'.wxs'
 if($LASTEXITCODE -ne 0){throw 'MSI extraction failed'}
 [xml]$xml=Get-Content -LiteralPath $metadata -Raw
 $package=$xml.Wix.Package
-if ($package.Version -ne '0.8.0' -or $package.Scope -ne 'perUser') {throw 'Incorrect package metadata'}
+if ($package.Version -ne '0.9.0' -or $package.Scope -ne 'perUser') {throw 'Incorrect package metadata'}
 $files=$xml.SelectNodes("//*[local-name()='File']")
 $payload=Get-ChildItem -LiteralPath $root -Recurse -File
 $lookup=@{}

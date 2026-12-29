@@ -25,6 +25,10 @@ import {
 import { RefreshCw, Smartphone } from "lucide-react";
 
 type Info = {
+  cloud?: boolean;
+  cloudLast?: string;
+  cloudError?: string;
+  pending?: boolean;
   host: string;
   device: string;
   active?: boolean;
@@ -84,10 +88,14 @@ async function receive({ id, changes }: { id: string; changes: Change[] }) {
       );
   }
 }
-async function apply(rows: unknown[], base: Item[]) {
+async function apply(
+  rows: unknown[],
+  base: Item[],
+  receipt?: { cloud: boolean; etag?: string; conflicts: boolean },
+) {
   set((s) => ({ busy: s.busy + 1 }));
   try {
-    await call("syncApply", { rows, base });
+    await call("syncApply", { rows, base, ...receipt });
     const all = await records();
     set({ items: all });
   } finally {
@@ -104,11 +112,21 @@ async function synchronize(manual = false) {
     const before = get().items;
     const [local, base] = await Promise.all([records(), records("syncBase")]);
     if (before !== get().items || !free()) return;
-    const response = await call<Response>("syncSend", {
+    const response = await call<
+      Response & { pending?: boolean; unchanged?: boolean; etag?: string }
+    >("syncSend", {
       changes: outgoing(local, base),
     });
     if (before !== get().items || !free())
       throw Error("Changes detected. Sync will retry when idle.");
+    if (response.pending || response.unchanged) {
+      problem = "";
+      if (manual)
+        notify(
+          response.pending ? "Uploaded · waiting for PC" : "Already up to date",
+        );
+      return;
+    }
     validate(response.rows);
     const next = incoming(local, base, response);
     const blocked = new Set(response.conflicts);
@@ -118,7 +136,13 @@ async function synchronize(manual = false) {
         local: i,
         remote: response.rows.find((r) => r.id === i.id),
       }));
-    await apply(next.rows, next.base);
+    await apply(
+      next.rows,
+      next.base,
+      info.cloud
+        ? { cloud: true, etag: response.etag, conflicts: !!conflicts.length }
+        : undefined,
+    );
     problem = "";
     if (manual || conflicts.length)
       notify(
@@ -181,7 +205,16 @@ export function SyncRuntime() {
     }
     const handle = (e: Event) => void receive((e as CustomEvent).detail);
     window.addEventListener("ark-sync", handle);
-    return () => window.removeEventListener("ark-sync", handle);
+    const tick = () => {
+      if (free()) void call("syncCloudTick", {}).catch(() => {});
+    };
+    const first = setTimeout(tick, 1800),
+      timer = setInterval(tick, 45000);
+    return () => {
+      clearInterval(timer);
+      clearTimeout(first);
+      window.removeEventListener("ark-sync", handle);
+    };
   }, [locked, ready]);
   return null;
 }
@@ -267,6 +300,30 @@ export function SyncPanel() {
       wait(false);
     }
   }
+  async function internet(op: string, data: Record<string, string> = {}) {
+    if (
+      op === "syncCloudOff" &&
+      !(await ask(
+        "Stop internet sync?",
+        "Disconnect both devices, revoke the storage app password and remove the encrypted files from the folder. Local records stay saved.",
+        "Disconnect",
+      ))
+    )
+      return;
+    wait(true);
+    warn("");
+    problem = "";
+    try {
+      const ok = await call(op, data);
+      if (!ok) throw Error("Sync is paused or busy. Resume and try again.");
+      update();
+      if (mobile && op === "syncCloudJoin") await synchronize(true);
+    } catch (e) {
+      warn(String(e));
+    } finally {
+      wait(false);
+    }
+  }
   const paired = !!info?.device;
   return (
     <Panel
@@ -274,15 +331,131 @@ export function SyncPanel() {
       icon={<Smartphone />}
     >
       <div className="stack syncPanel">
-        <p>
-          Use the same private Wi-Fi. Close the PC window to keep sync running
-          in the tray. Locking or quitting ARK OS on the PC pauses sync. Pairing
-          merges planner records, including private notes and finances. PINs,
-          settings, active timers and attachments stay on each device.
-        </p>
-        {paired && <h2>{info.device}</h2>}
-        {info?.last && (
-          <small>Last exchange · {new Date(info.last).toLocaleString()}</small>
+        {!paired && (
+          <p>
+            Pair once on private Wi-Fi. Your records, notes and finances will
+            merge. Attachments, settings, timers and PINs stay local.
+          </p>
+        )}
+        {paired && (
+          <>
+            <div className="syncStatus">
+              <strong>{info.device}</strong>
+              <span>
+                {info.cloud ? "Internet · encrypted" : "Private Wi-Fi"}
+              </span>
+            </div>
+            {info.pending ? (
+              <small role="status">
+                Uploaded · waiting for PC to collect changes
+              </small>
+            ) : (
+              (info.cloudLast || info.last) && (
+                <small>
+                  Last exchange ·{" "}
+                  {new Date(info.cloudLast || info.last!).toLocaleString()}
+                </small>
+              )
+            )}
+            {info.cloud ? (
+              <>
+                <p>
+                  Changes travel through your encrypted folder. The PC catches
+                  up when ARK OS is running and unlocked.
+                </p>
+                {!mobile && (
+                  <small>
+                    On your paired phone, choose Connect internet sync while on
+                    the same Wi-Fi.
+                  </small>
+                )}
+                {info.cloudError && <p role="alert">{info.cloudError}</p>}
+                <div className="actions">
+                  {!mobile && info.active && (
+                    <button
+                      className="primary"
+                      disabled={busy}
+                      onClick={() => internet("syncCloudTick")}
+                    >
+                      <RefreshCw />
+                      Sync now
+                    </button>
+                  )}
+                  <button
+                    disabled={busy || running}
+                    onClick={() => internet("syncCloudOff")}
+                  >
+                    Stop internet sync
+                  </button>
+                </div>
+              </>
+            ) : (
+              <details className="internetSetup">
+                <summary>Sync over mobile data</summary>
+                {mobile ? (
+                  <>
+                    <p>
+                      Set up internet sync on your PC first. Connect once over
+                      Wi-Fi to save the folder credentials securely on this
+                      phone. Background sync can use mobile data.
+                    </p>
+                    <button
+                      className="primary"
+                      disabled={busy || running}
+                      onClick={() => internet("syncCloudJoin")}
+                    >
+                      Connect internet sync
+                    </button>
+                  </>
+                ) : (
+                  <form
+                    className="stack"
+                    autoComplete="off"
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      const form = e.currentTarget;
+                      const data = Object.fromEntries(
+                        new FormData(form),
+                      ) as Record<string, string>;
+                      form.reset();
+                      void internet("syncCloudSetup", data);
+                    }}
+                  >
+                    <p>
+                      Use a dedicated HTTPS WebDAV folder with a separate app
+                      password. Your paired phone can retrieve these
+                      credentials. Records are encrypted before upload.
+                    </p>
+                    <label>
+                      WebDAV folder URL
+                      <input
+                        type="url"
+                        name="url"
+                        required
+                        placeholder="https://…/ARK/"
+                      />
+                    </label>
+                    <label>
+                      Username
+                      <input name="user" required />
+                    </label>
+                    <label>
+                      App password
+                      <input
+                        type="password"
+                        name="password"
+                        autoComplete="new-password"
+                        required
+                      />
+                    </label>
+                    <button className="primary" disabled={busy || !info.active}>
+                      {busy ? "Checking folder…" : "Enable internet sync"}
+                    </button>
+                  </form>
+                )}
+              </details>
+            )}
+          </>
         )}
         {mobile ? (
           <>
@@ -323,7 +496,7 @@ export function SyncPanel() {
               </label>
             )}
             {paired && info?.syncError && <small>{info.syncError}</small>}
-            {(paired || manual) && !scan && (
+            {!info?.cloud && (paired || manual) && !scan && (
               <>
                 <label>
                   Desktop IPv4 address
@@ -374,7 +547,11 @@ export function SyncPanel() {
             {info?.code && <PairQR host={info.host} code={info.code} />}
             {paired && (
               <p>
-                {info?.active ? "Listening on " + info.host : "Sync paused"}
+                {info?.active
+                  ? info.cloud
+                    ? "Internet sync enabled"
+                    : "Listening on " + info.host
+                  : "Sync paused"}
               </p>
             )}
             <small>
@@ -395,7 +572,9 @@ export function SyncPanel() {
           )}
           {paired && mobile && (
             <button
-              disabled={busy || running || address !== info.host}
+              disabled={
+                busy || running || (!info.cloud && address !== info.host)
+              }
               className="primary"
               onClick={() => synchronize(true)}
             >
@@ -403,14 +582,16 @@ export function SyncPanel() {
               {running ? "Syncing…" : "Sync now"}
             </button>
           )}
-          {paired && (address !== info?.host || (!mobile && !info?.active)) && (
-            <button
-              disabled={busy || !address}
-              onClick={() => command("syncStart")}
-            >
-              Connect address
-            </button>
-          )}
+          {paired &&
+            (!mobile || !info.cloud) &&
+            (address !== info?.host || (!mobile && !info?.active)) && (
+              <button
+                disabled={busy || !address}
+                onClick={() => command("syncStart")}
+              >
+                Connect address
+              </button>
+            )}
           {!mobile && info?.active && (
             <button onClick={() => command("syncPause")}>
               {paired ? "Pause" : "Cancel pairing"}

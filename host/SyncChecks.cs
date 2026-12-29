@@ -1,5 +1,6 @@
 using System.Buffers.Binary;
 using System.Net;
+using System.Net.Http;
 using System.Net.Security;
 using System.Net.Sockets;
 using System.Security.Cryptography;
@@ -8,11 +9,25 @@ using System.Text.Json.Nodes;
 
 static class SyncChecks
 {
+    sealed class FolderMock:HttpMessageHandler{
+        public Dictionary<string,byte[]> files=new();
+        public int writes;
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage req,CancellationToken ct){
+            var name=req.RequestUri!.AbsolutePath;
+            if(req.Headers.Authorization?.Scheme!="Basic")throw new Exception("Missing credentials");
+            if(req.Method==HttpMethod.Put){
+                files[name]=await req.Content!.ReadAsByteArrayAsync(ct);
+                writes++;
+                return new HttpResponseMessage(HttpStatusCode.Created);
+            }
+            return files.TryGetValue(name,out var data)?new HttpResponseMessage(HttpStatusCode.OK){Content=new ByteArrayContent(data)}:new HttpResponseMessage(HttpStatusCode.NotFound);
+        }
+    }
     public static async Task Isolated(string path){
         MobileSync? service=null;
         void Respond(string s){
             var msg=JsonNode.Parse(s)!["value"]!;
-            var result=new JsonObject{["rows"]=new JsonArray(new JsonObject{["id"]="sync-test"})};
+            var result=new JsonObject{["conflicts"]=new JsonArray(),["rows"]=new JsonArray(new JsonObject{["id"]="sync-test"})};
             service!.Command("syncReply",new JsonObject{["id"]=(string)msg["id"]!,["result"]=result});
         }
         using (service=new MobileSync(path,()=>true,Respond,true))await Run(service);
@@ -53,6 +68,30 @@ static class SyncChecks
         var pull=await Send(new{token,changes=Array.Empty<int>()});
         if(pull["rows"]!.AsArray().Count(i=>(string?)i!["id"]=="sync-test")!=1)throw new Exception("Push and pull mismatch");
         if(pull["rows"]!.AsArray().Any(i=>(string?)i!["id"] is "prefs" or "timer"))throw new Exception("Local state in response");
+        var mock=new FolderMock();
+        using var client=new HttpClient(mock);
+        service.TestTransport=client;
+        var form=JsonSerializer.SerializeToNode(new{url="https://mock.invalid/ark/",user="example",password="qa"});
+        if(!(bool)await service.Internet("syncCloudSetup",form))throw new Exception("Setup failed");
+        var credentials=(await Send(new{token,cloud=true}))["folder"]!;
+        var folder=new CloudFolder(credentials,client);
+        var first=await folder.Get("desktop",default);
+        if((long)first!["ack"]! != 0)throw new Exception("Initial snapshot missing");
+        service.Stop();
+        await folder.Put("phone",JsonSerializer.SerializeToNode(new{seq=42,changes=new[]{new{row}}})!,default);
+        if((bool)await service.Internet("syncCloudTick",null))throw new Exception("Synced while stopped");
+        service.Resume();
+        if(!(bool)await service.Internet("syncCloudTick",null))throw new Exception("Catch up failed");
+        var nextSnapshot=await folder.Get("desktop",default);
+        if((long)nextSnapshot!["ack"]! !=42)throw new Exception("Delivery not acknowledged");
+        var count=mock.writes;
+        if(!(bool)await service.Internet("syncCloudTick",null)||mock.writes!=count)throw new Exception("Duplicate snapshot upload");
+        var packet=mock.files.Single(x=>x.Key.EndsWith("phone.bin")).Value;
+        if(System.Text.Encoding.UTF8.GetString(packet).Contains("From phone"))throw new Exception("Plaintext record in storage");
+        packet[^1]^=1;
+        if((bool)await service.Internet("syncCloudTick",null))throw new Exception("Corrupt packet accepted");
+        service.Command("syncCloudOff",null);
+        if((await Send(new{token,cloud=true}))["folder"]!=null)throw new Exception("Credentials retained");
         service.Command("syncRevoke",null);
         service.Command("syncPair",ip);
         if((await SendAfterRevocation())["error"]==null)throw new Exception("Revoked token accepted");

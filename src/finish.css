@@ -1,0 +1,125 @@
+/* Give the footer and scrolling section the same touch target. */
+.shell.compact aside .nav {
+  width: min(44px, 100%);
+  aspect-ratio: 1;
+  margin: 4px auto;
+  flex: none;
+}
+.shell.compact aside > .nav {
+  margin-block: 10px;
+}
+.shell.compact aside nav {
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+.shell.compact aside .nav button:first-child {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  min-width: 0;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  gap: 0;
+  border-radius: 50%;
+}
+.shell.compact aside .nav svg {
+  width: 20px;
+  height: 20px;
+  flex: none;
+}
+.shell.compact aside nav > .nav {
+  border: 0;
+  padding: 0;
+}
+.shell aside > .nav {
+  flex-shrink: 0;
+}
+@media (max-height: 700px) {
+  .shell.compact aside .nav {
+    width: min(36px, 100%);
+    margin-block: 3px;
+  }
+  .shell.compact aside > .nav {
+    margin-block: 7px;
+  }
+}
+.syncStatus {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  justify-content: space-between;
+}
+.syncStatus span {
+  font-size: 0.8rem;
+  color: var(--txt);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.syncStatus span:before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  background: var(--accent);
+  border-radius: 50%;
+}
+.internetSetup {
+  padding: 14px 16px;
+  border-radius: 18px;
+  background: var(--input);
+}
+.internetSetup summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.internetSetup[open] summary {
+  margin-bottom: 14px;
+}
+.syncPanel input:not([type="checkbox"]),
+.syncPanel select {
+  width: 100%;
+  min-width: 0;
+}
+.syncPanel :is(p, small) {
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+.syncPanel button {
+  min-height: 42px;
+  white-space: normal;
+}
+@media (prefers-reduced-motion: no-preference) {
+  :is(
+    main,
+    .panel,
+    .scene,
+    .pinCard,
+    .pagehead,
+    .modal,
+    .arkQuestion,
+    .arkToast,
+    .phoneNav
+  )[style*="--ark-rise"] {
+    translate: 0 var(--ark-rise);
+  }
+  button[style*="--ark-press"] {
+    scale: var(--ark-press);
+  }
+  body .arkQuestion,
+  body .toast.arkToast {
+    animation: none;
+  }
+  .tabs button,
+  .nav button,
+  .phoneNav button,
+  .icon,
+  button.primary {
+    transition:
+      background-color 0.16s ease,
+      color 0.16s ease,
+      box-shadow 0.16s ease;
+  }
+}

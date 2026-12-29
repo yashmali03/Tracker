@@ -1,5 +1,11 @@
 # ARK OS architecture
 
+## Optional internet sync in 0.9
+
+The Windows host creates a random folder identifier and 256-bit key. DPAPI protects the credentials at rest. Android requests them over the paired TLS session and wraps them using Android Keystore. The Java and C# clients use HTTPS GET and PUT with redirects disabled. Payloads contain a 12-byte random nonce, AES-GCM ciphertext and a 16-byte authentication tag. The writer name (desktop or phone) is authenticated as additional data. The provider sees timing, object names and sizes. Users must separately revoke provider access.
+
+Only the phone writes the outstanding changes file. Only Windows writes the snapshot with the last acknowledged sequence and unresolved conflict IDs. Windows uses the existing foreground reconciler and persists its receipt. The phone keeps its baseline and local edits until the acknowledgement arrives. Both endpoints can skip unchanged transfers via ETags. This is an asynchronous single-phone protocol with trusted storage for availability and freshness. It does not protect against all provider rollbacks. No new remote account is created.
+
 ## Local device sync in 0.8
 
 The PC opts into one private IPv4 interface and one phone. MobileSync.cs uses TLS via SslStream on TCP 48721. A single-use code combines a 20-hex-digit certificate fingerprint prefix and an eight-digit random secret. Five attempts and a five-minute lifetime limit pairing. The Android client checks the displayed prefix before sending the secret, then pins the full SHA-256 fingerprint. A random 32-byte phone credential is protected with Android Keystore AES-GCM. Windows stores a token digest and certificate using current-user DPAPI outside planner backups. Revocation removes this trust state. The server stops when locked. No external relay is used.

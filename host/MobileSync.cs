@@ -16,12 +16,17 @@ sealed class MobileSync : IDisposable
     readonly Action<string> deliver;
     readonly Func<bool> unlocked;
     readonly bool test;
+    internal System.Net.Http.HttpClient? TestTransport {get;set;}
     readonly object gate = new();
     readonly SemaphoreSlim slots = new(4);
     readonly Dictionary<string,TaskCompletionSource<JsonNode>> waiting = new();
     TcpListener? server;
     X509Certificate2? cert;
     string host = "", tokenHash = "", device = "", code = "", error = "", last = "";
+    JsonNode? cloud;
+    CancellationTokenSource session=new();
+    bool cloudBusy,suspended;
+    string cloudError="", cloudLast="", published="";
     DateTime expires;
     int tries;
     public MobileSync(string root, Func<bool> unlocked, Action<string> deliver, bool test=false)
@@ -44,7 +49,7 @@ sealed class MobileSync : IDisposable
         if(File.Exists(file)){
             var data=JsonNode.Parse(ProtectedData.Unprotect(File.ReadAllBytes(file),null,DataProtectionScope.CurrentUser))!;
             cert=X509CertificateLoader.LoadPkcs12(Convert.FromBase64String((string)data["pfx"]!),null,X509KeyStorageFlags.Exportable|X509KeyStorageFlags.UserKeySet);
-            host=(string)data["host"]!; device=(string)data["device"]!; tokenHash=(string)data["hash"]!;
+            cloud=data["cloud"]?.DeepClone();host=(string)data["host"]!; device=(string)data["device"]!; tokenHash=(string)data["hash"]!;
         }else{
             using var key=RSA.Create(2048);
             var req=new CertificateRequest("CN=ARK OS local sync",key,HashAlgorithmName.SHA256,RSASignaturePadding.Pkcs1);
@@ -54,7 +59,7 @@ sealed class MobileSync : IDisposable
     }
     void Persist()
     {
-        var raw=JsonSerializer.SerializeToUtf8Bytes(new {host,device,hash=tokenHash,pfx=Convert.ToBase64String(cert!.Export(X509ContentType.Pfx))});
+        var raw=JsonSerializer.SerializeToUtf8Bytes(new {host,device,cloud,hash=tokenHash,pfx=Convert.ToBase64String(cert!.Export(X509ContentType.Pfx))});
         File.WriteAllBytes(file+".partial",ProtectedData.Protect(raw,null,DataProtectionScope.CurrentUser));
         File.Move(file+".partial",file,true);
     }
@@ -64,16 +69,16 @@ sealed class MobileSync : IDisposable
         if(server!=null && address==host)return;
         Stop();
         var listener=new TcpListener(IPAddress.Parse(address),test?0:Port);
-        listener.Start(5); server=listener;host=address;error="";
+        listener.Start(5); server=listener;suspended=false;host=address;error="";
         _=Task.Run(()=>Accept(listener));
     }
     public void Resume(){
-        lock(gate)try{if(File.Exists(file)){Load();if(host!=""&&tokenHash!="")Start(host);}}catch(Exception){error="Cannot start sync. Check your network address or select it again.";}
+        lock(gate)try{if(File.Exists(file)){Load();suspended=false;if(host!=""&&tokenHash!="")Start(host);}}catch(Exception){error="Cannot start sync. Check your network address or select it again.";}
     }
-    public bool PairedAndRunning {get{lock(gate)return server!=null&&tokenHash!="";}}
+    public bool PairedAndRunning {get{lock(gate)return (server!=null||cloud!=null&&host!="")&&tokenHash!="";}}
     public void Stop(){
         lock(gate){
-            server?.Stop();server=null;code="";
+            session.Cancel();session.Dispose();session=new();suspended=true;server?.Stop();server=null;code="";
             foreach(var w in waiting.Values)w.TrySetCanceled();
             waiting.Clear();
         }
@@ -92,13 +97,14 @@ sealed class MobileSync : IDisposable
                 case "syncStart": Load(); if(tokenHash=="")throw new InvalidOperationException("Pair your phone first.");
                     Start(data!.GetValue<string>());Persist();break;
                 case "syncPause": Stop();host="";if(cert!=null)Persist();break;
-                case "syncRevoke": Stop();File.Delete(file);host=device=last=error=tokenHash="";cert?.Dispose();cert=null;break;
+                case "syncCloudOff": StopCloud();Persist();break;
+                case "syncRevoke": StopCloud(); Stop();File.Delete(file);host=device=last=error=tokenHash="";cert?.Dispose();cert=null;break;
                 case "syncInfo":break;
                 default:throw new InvalidOperationException("Unknown sync operation");
             }
             if(code!=""&&DateTime.UtcNow>=expires){code="";if(tokenHash=="")Stop();}
             var pin=code==""?"":Convert.ToHexString(SHA256.HashData(cert!.RawData))[..20]+"-"+code;
-            return new {addresses=Addresses(),host,device,code=pin,active=server!=null,error,last,port=(server?.LocalEndpoint as IPEndPoint)?.Port??Port};
+            return new {addresses=Addresses(),host,device,code=pin,cloud=cloud!=null,cloudError,cloudLast,active=server!=null||cloud!=null&&host!="",error=cloud==null?error:"",last,port=(server?.LocalEndpoint as IPEndPoint)?.Port??Port};
         }
     }
     async Task Accept(TcpListener listener){
@@ -150,6 +156,13 @@ sealed class MobileSync : IDisposable
                 return new JsonObject{["paired"]=true};
             }
             if(!CryptographicOperations.FixedTimeEquals(Encoding.ASCII.GetBytes(hash),Encoding.ASCII.GetBytes(tokenHash)))return Error("Phone access revoked. Pair again.");
+            if(request["cloud"]?.GetValue<bool>()==true){
+                if(cloud==null)return Error("Set up internet sync on your PC first.");
+                var credentials=cloud.DeepClone();
+                foreach(var field in new[]{"etag","conflicts"})credentials.AsObject().Remove(field);
+                return new JsonObject{["folder"]=credentials};
+            }
+            if(cloud!=null)return Error("Choose Connect internet sync on your phone.");
             if(waiting.Count>0)return Error("Another sync is running.");
             waiting[id]=tcs;
         }
@@ -162,6 +175,71 @@ sealed class MobileSync : IDisposable
             }
             return result;
         }finally{lock(gate)waiting.Remove(id);}
+    }
+    void StopCloud(){
+        session.Cancel();session.Dispose();session=new();
+        cloud=null;published=cloudError=cloudLast="";
+    }
+    public async Task<object> Internet(string op,JsonNode? data)
+    {
+        CancellationTokenSource timeout;
+        JsonNode config;
+        bool setup=op=="syncCloudSetup";
+        lock(gate){
+            if(suspended||cloudBusy||!unlocked()||tokenHash==""||host=="")return false;
+            if(setup&&cloud!=null)throw new InvalidOperationException("Disconnect internet sync first.");
+            if(!setup&&cloud==null)return false;
+            config=setup?CloudFolder.Create(data!):cloud!;
+            timeout=CancellationTokenSource.CreateLinkedTokenSource(session.Token);
+            timeout.CancelAfter(TimeSpan.FromSeconds(40));
+            cloudBusy=true;
+        }
+        using(timeout)
+        try{
+            var ct=timeout.Token;
+            var folder=new CloudFolder(config,test?TestTransport:null);
+            var packet=setup?null:await folder.Get("phone",ct,(string?)config["etag"]);
+            long prior=(long?)config["seq"]??0, seq=(long?)packet?["seq"]??0;
+            var id=Guid.NewGuid().ToString("N");
+            var tcs=new TaskCompletionSource<JsonNode>(TaskCreationOptions.RunContinuationsAsynchronously);
+            lock(gate){
+                ct.ThrowIfCancellationRequested();
+                if(!unlocked()||waiting.Count!=0)throw new InvalidOperationException();
+                waiting[id]=tcs;
+            }
+            JsonNode result;
+            try{
+                var changes=seq>prior?packet!["changes"]!.DeepClone():new JsonArray();
+                deliver(new JsonObject{["id"]=-4,["value"]=new JsonObject{["id"]=id,["changes"]=changes}}.ToJsonString());
+                result=await tcs.Task.WaitAsync(ct);
+            }finally{lock(gate)waiting.Remove(id);}
+            if(result["error"]!=null||result["rows"]==null)throw new InvalidOperationException();
+            result["ack"]=Math.Max(seq,prior);
+            if(seq<=prior&&config["conflicts"]!=null)result["conflicts"]=config["conflicts"]!.DeepClone();
+            var digest=Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(result.ToJsonString())));
+            ct.ThrowIfCancellationRequested();
+            if(digest!=published)await folder.Put("desktop",result,ct);
+            if(setup&&await folder.Get("desktop",ct)==null)throw new IOException();
+            lock(gate){
+                ct.ThrowIfCancellationRequested();
+                if(!unlocked())return false;
+                if(setup||seq>prior){
+                    config["seq"]=Math.Max(seq,prior);
+                    config["etag"]=(string?)packet?["etag"];
+                    config["conflicts"]=result["conflicts"]!.DeepClone();
+                    cloud=config;
+                    Persist();
+                }
+                cloudError="";published=digest;cloudLast=DateTime.UtcNow.ToString("O");
+            }
+            return true;
+        }catch(Exception ex){
+            if(test&&setup)throw new Exception("Test folder setup failed",ex);
+            lock(gate)if(!session.IsCancellationRequested&&(setup||cloud==config))
+                cloudError="Could not sync. Check your WebDAV folder, app password and connection, then close open editors.";
+            if(setup)throw new InvalidOperationException("Could not verify the WebDAV folder. Check the URL, app password and write access.");
+            return false;
+        }finally{lock(gate)cloudBusy=false;}
     }
     public void Dispose(){Stop();cert?.Dispose();}
 }

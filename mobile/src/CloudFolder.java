@@ -1,0 +1,105 @@
+package com.yashmali.arkos;
+
+import android.content.SharedPreferences;
+import android.util.Base64;
+import java.io.*;
+import java.net.*;
+import java.security.*;
+import java.util.Arrays;
+import javax.crypto.*;
+import javax.crypto.spec.*;
+import javax.net.ssl.HttpsURLConnection;
+import org.json.*;
+import static java.nio.charset.StandardCharsets.UTF_8;
+
+final class CloudFolder {
+ private final JSONObject config;
+ private final SecretKey key;
+ private final SharedPreferences prefs;
+ CloudFolder(JSONObject config, SharedPreferences prefs)throws Exception{
+  this.config=config;this.prefs=prefs;
+  key=new SecretKeySpec(Base64.decode(config.getString("key"),0),"AES");
+ }
+ private HttpsURLConnection open(String side)throws Exception{
+  URL url=new URL(config.getString("url")+"ark-"+config.getString("id")+"-"+side+".bin");
+  HttpsURLConnection conn=(HttpsURLConnection)url.openConnection();
+  conn.setInstanceFollowRedirects(false);conn.setUseCaches(false);
+  conn.setConnectTimeout(10000);conn.setReadTimeout(18000);
+  conn.setRequestProperty("Authorization","Basic "+config.getString("auth"));
+  conn.setRequestProperty("Cache-Control","no-cache");
+  return conn;
+ }
+ static byte[] crypt(SecretKey key,byte[] data,String side,boolean encrypt)throws Exception{
+  Cipher c=Cipher.getInstance("AES/GCM/NoPadding");
+  if(encrypt){
+   byte[] nonce=new byte[12];new SecureRandom().nextBytes(nonce);
+   c.init(Cipher.ENCRYPT_MODE,key,new GCMParameterSpec(128,nonce));
+   c.updateAAD(side.getBytes(UTF_8));
+   byte[] packet=Arrays.copyOf(nonce,data.length+28);
+   c.doFinal(data,0,data.length,packet,12);
+   return packet;
+  }
+  if(data.length<28)throw new IOException("Incomplete sync file");
+  c.init(Cipher.DECRYPT_MODE,key,new GCMParameterSpec(128,data,0,12));
+  c.updateAAD(side.getBytes(UTF_8));
+  return c.doFinal(data,12,data.length-12);
+ }
+ private void put(JSONObject packet)throws Exception{
+  byte[] plain=packet.toString().getBytes(UTF_8);
+  if(plain.length>Link.LIMIT)throw new IOException("Changes exceed 12 MiB.");
+  byte[] body=crypt(key,plain,"phone",true);
+  HttpsURLConnection conn=open("phone");
+  try{
+   conn.setRequestMethod("PUT");conn.setDoOutput(true);
+   conn.setRequestProperty("Content-Type","application/octet-stream");
+   conn.setFixedLengthStreamingMode(body.length);
+   try(OutputStream out=conn.getOutputStream()){out.write(body);}
+   if(conn.getResponseCode()/100!=2)throw new IOException("Check cloud folder write access.");
+  }finally{conn.disconnect();}
+ }
+ private JSONObject get(boolean conditional)throws Exception{
+  HttpsURLConnection conn=open("desktop");
+  try{
+   if(conditional&&prefs.contains("etag"))conn.setRequestProperty("If-None-Match",prefs.getString("etag",""));
+   if(conn.getResponseCode()==304&&conditional)return new JSONObject().put("unchanged",true);
+   if(conn.getResponseCode()!=200)throw new IOException("Check internet sync on your PC.");
+   ByteArrayOutputStream bytes=new ByteArrayOutputStream();
+   try(InputStream in=conn.getInputStream()){
+    byte[] buf=new byte[8192];int n;
+    while((n=in.read(buf))!=-1){
+     if(bytes.size()+n>Link.LIMIT+28)throw new IOException("Cloud file too large");
+     bytes.write(buf,0,n);
+    }
+   }
+   JSONObject result=new JSONObject(new String(crypt(key,bytes.toByteArray(),"desktop",false),UTF_8));
+   return result.put("etag",conn.getHeaderField("ETag"));
+  }finally{conn.disconnect();}
+ }
+ JSONObject exchange(JSONArray changes)throws Exception{
+  long seq=prefs.getLong("seq",0);
+  String digest=Base64.encodeToString(MessageDigest.getInstance("SHA-256").digest(changes.toString().getBytes(UTF_8)),2);
+  boolean pending=prefs.getBoolean("pending",false);
+  if((pending||changes.length()>0)&&!digest.equals(prefs.getString("sent",""))){
+   seq=Math.max(seq+1,System.currentTimeMillis());
+   put(new JSONObject().put("seq",seq).put("changes",changes));
+   if(!prefs.edit().putLong("seq",seq).putString("sent",digest).putBoolean("pending",true).commit())
+    throw new IOException("Cannot save delivery state");
+   return new JSONObject().put("pending",true);
+  }
+  JSONObject result=get(changes.length()==0||pending);
+  if(pending&&result.optBoolean("unchanged"))return new JSONObject().put("pending",true);
+  if(result.optBoolean("unchanged"))return result;
+  if(result.getLong("ack")<seq){
+   if(pending)prefs.edit().putString("etag",result.optString("etag",null)).apply();
+   return new JSONObject().put("pending",true);
+  }
+  if(result.getLong("ack")>seq)throw new IOException("Reconnect internet sync on both devices.");
+  return result;
+ }
+ static void applied(SharedPreferences prefs,String etag,boolean conflicts){
+  SharedPreferences.Editor edit=prefs.edit().putBoolean("pending",false);
+  if(!conflicts)edit.remove("sent").putString("etag",etag);
+  else edit.remove("etag");
+  edit.apply();
+ }
+}

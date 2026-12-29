@@ -45,6 +45,8 @@ import "./layout.css";
 import "@fontsource-variable/doto/index.css";
 import "./mono.css";
 import "./mobile.css";
+import "./finish.css";
+import "./motion";
 import { Access, lock } from "./Startup";
 import { LockKeyhole } from "lucide-react";
 import { SearchHit } from "./SearchHit";

@@ -132,6 +132,8 @@ static class Smoke
                 await Wait($"document.documentElement.style.fontSize==='{scale}%'");
                 await Click("Command Center"); await Task.Delay(300);
                 var overflow = await core.ExecuteScriptAsync("document.querySelector('main').scrollWidth-document.querySelector('main').clientWidth");
+                var square=await core.ExecuteScriptAsync("(()=>{const b=document.querySelector('.compact aside button[aria-label=Settings]');if(!b)return false;const r=b.getBoundingClientRect(),a=b.closest('aside').getBoundingClientRect();return r.width>=34&&Math.abs(r.width-r.height)<1&&r.bottom<=a.bottom&&r.left>=a.left})()");
+                if(square!="true")throw new Exception("Settings target clipped at "+scale+"%");
                 if (overflow != "0") throw new Exception("Horizontal overflow at " + scale + "%");
                 File.AppendAllText(log, "Scale " + scale + "% horizontal overflow: " + overflow + " px\n");
                 if (scale == "200") { using var shot = File.Create("scale.png"); await core.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Png, shot); }
@@ -190,10 +192,10 @@ static class Smoke
             await Click("Close");
             await SyncChecks.Run(mobile,()=>{window.Close();if(window.Visible)throw new Exception("Paired window did not minimize to tray");});
             window.Show();
-            File.AppendAllText(log,"PASS TLS pairing, token checks, reconnect, push, pull and revocation\n");
+            File.AppendAllText(log,"PASS encrypted folder catch-up, tamper rejection, TLS pairing, token checks, reconnect, push, pull and revocation\n");
             File.AppendAllText(log, "PASS native desktop smoke test"); Result = 0;
         }
-        catch (Exception ex) { File.AppendAllText(log, ex.ToString()); await core.ExecuteScriptAsync("delete document.body.dataset.dirty"); }
+        catch (Exception ex) { mobile.Stop(); File.AppendAllText(log, ex.ToString()); await core.ExecuteScriptAsync("delete document.body.dataset.dirty"); }
         window.Close();
     }
 }

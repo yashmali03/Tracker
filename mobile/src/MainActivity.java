@@ -221,8 +221,8 @@ public final class MainActivity extends Activity {
    case "save":persist(db,(JSONArray)data,null);return true;
    case "syncReset":db.delete("baseline",null,null);return true;
    case "syncBase":return rows("SELECT data FROM baseline");
-   case "syncApply":JSONObject apply=(JSONObject)data;persist(db,apply.getJSONArray("rows"),apply.getJSONArray("base"));getSharedPreferences("link",0).edit().remove("syncError").putString("last",Instant.now().toString()).apply();return true;
-   default:if(op.startsWith("sync")){JSONObject result=link.run(op,(JSONObject)data);if(op.equals("syncPair")||op.equals("syncRevoke")||op.equals("syncBackground"))SyncJob.schedule(this,false);return result;}throw new IOException("This tool is available on Windows.");
+   case "syncApply":JSONObject apply=(JSONObject)data;persist(db,apply.getJSONArray("rows"),apply.getJSONArray("base"));if(apply.has("cloud"))CloudFolder.applied(getSharedPreferences("link",0),apply.optString("etag",null),apply.optBoolean("conflicts"));getSharedPreferences("link",0).edit().remove("syncError").putString("last",Instant.now().toString()).apply();return true;
+   default:if(op.startsWith("sync")){JSONObject result=link.run(op,(JSONObject)data);if(op.startsWith("syncCloud")||op.equals("syncPair")||op.equals("syncRevoke")||op.equals("syncBackground"))SyncJob.reset(this);return result;}throw new IOException("This tool is available on Windows.");
   }
  }
 }

@@ -47,9 +47,15 @@ try {
           paired = true;
           window.pairData = data;
         }
+        if (op === "syncCloudJoin") window.internet = true;
         if (op === "syncInfo" || op === "syncPair")
           value = paired
-            ? { host: "192.168.1.20", device: "Test PC" }
+            ? {
+                host: "192.168.1.20",
+                device: "Test PC",
+                cloud: window.internet,
+                pending: window.internet,
+              }
             : { host: "", device: "" };
         if (op === "syncBase") value = baseline.map((x) => JSON.stringify(x));
         if (op === "syncSend") {
@@ -68,6 +74,7 @@ try {
             conflicts: [],
           };
         }
+        if (op === "syncSend" && window.internet) value = { pending: true };
         if (op === "syncApply") {
           baseline = data.base;
           for (const r of data.rows) rows.set(r.id, r);
@@ -174,7 +181,13 @@ try {
   await p.getByText("Sync complete").waitFor();
   assert.deepEqual(await p.evaluate(() => window.pairData), { host, code });
   assert.deepEqual(await p.evaluate(() => window.transferred), ["Phone test"]);
+  await p.getByText("Sync over mobile data").click();
+  await click("Connect internet sync");
+  await p.getByText("Uploaded · waiting for PC to collect changes").waitFor();
+  await measure("Internet sync");
+  await p.emulateMedia({ reducedMotion: "reduce" });
   await click("Plan");
+  assert.equal(await p.locator("[style*='--ark-rise']").count(), 0);
   await p.getByText("Desktop test", { exact: true }).first().waitFor();
   console.log("Mobile bridge mock push and pull passed");
   assert.deepEqual(errors, []);

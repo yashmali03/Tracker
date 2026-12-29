@@ -1,4 +1,11 @@
-# ARK OS · Windows and Android 0.8.0
+# ARK OS · Windows and Android 0.9.0
+
+- Optional encrypted WebDAV sync supports phone uploads over mobile data while Windows is offline. Bring your own folder and pair locally once. See [setup and revocation](README.md).
+- GSAP transitions for views, panels, dialogs, feedback and controls respect reduced motion. The compact Settings button retains a square target.
+- Tested 111 automated cases, SQLite recovery, Windows native storage, WebView2 smoke and benchmarks, simulated folder catch-up and corruption, Java/.NET packet interoperability, simulated phone QR pairing and pending upload UI. Checked compact Settings geometry at 100%, 150% and 200% text scale.
+- The installer is unsigned. A real WebDAV provider, physical Android camera, cellular service and background job timing still need end-to-end testing. Windows must wake and unlock to merge uploads. Attachments remain local. Keep backups.
+
+## Earlier release · Windows and Android 0.8.0
 
 Pair by scanning a five-minute desktop QR code and confirming the PC address. Manual pairing remains available. See [setup](README.md) for upgrades, connection requirements and troubleshooting.
 

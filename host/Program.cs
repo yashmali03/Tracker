@@ -66,6 +66,7 @@ static class Program
                     {
                         if (e.Source != url) return;
                         int id = 0;
+                        bool held=true;
                         await queue.WaitAsync();
                         try
                         {
@@ -87,6 +88,10 @@ static class Program
                                 var old = msg["data"]!["old"]!.GetValue<string>(); var pin = msg["data"]!["pin"]!.GetValue<string>();
                                 await Task.Run(() => access.Change(old, pin)); value = true;
                             }
+                            else if(op is "syncCloudSetup" or "syncCloudTick"){
+                                held=false;queue.Release();
+                                value=await Task.Run(()=>mobile.Internet(op,msg["data"]));
+                            }
                             else if(op.StartsWith("sync",StringComparison.Ordinal)) value=mobile.Command(op,msg["data"]);
                             else if (op == "logins") value = access.History();
                             else if (op == "hotkey") value = form.Hotkey(msg["data"]!.GetValue<string>());
@@ -102,7 +107,7 @@ static class Program
                             if (!form.IsDisposed) core.PostWebMessageAsJson(JsonSerializer.Serialize(new { id, value }));
                         }
                         catch (Exception ex) { if (!form.IsDisposed) core.PostWebMessageAsJson(JsonSerializer.Serialize(new { id, error = ex.Message })); }
-                        finally { queue.Release(); }
+                        finally { if(held)queue.Release(); }
                     };
                     core.Navigate(url); if (smoke) await Smoke.Run(core, form,mobile);
                 }
