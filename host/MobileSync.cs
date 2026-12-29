@@ -70,6 +70,7 @@ sealed class MobileSync : IDisposable
     public void Resume(){
         lock(gate)try{if(File.Exists(file)){Load();if(host!=""&&tokenHash!="")Start(host);}}catch(Exception){error="Cannot start sync. Check your network address or select it again.";}
     }
+    public bool PairedAndRunning {get{lock(gate)return server!=null&&tokenHash!="";}}
     public void Stop(){
         lock(gate){
             server?.Stop();server=null;code="";

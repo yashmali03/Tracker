@@ -25,6 +25,7 @@ public final class MainActivity extends Activity {
  private WebView view;
  private SharedPreferences access;
  private Link link;
+ private PermissionRequest pendingCamera;
  private volatile String session="";
  private volatile boolean background;
  private static String today(){return LocalDate.now().toString();}
@@ -42,6 +43,18 @@ public final class MainActivity extends Activity {
   view=new WebView(this);view.setBackgroundColor(0xff000000);
   WebSettings settings=view.getSettings();settings.setJavaScriptEnabled(true);settings.setAllowFileAccess(false);settings.setAllowContentAccess(false);
   settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);settings.setGeolocationEnabled(false);
+  view.setWebChromeClient(new WebChromeClient(){
+   @Override public void onPermissionRequest(PermissionRequest request){
+    if(!open()||!HOME.equals(view.getUrl())||!"https://ark.invalid".equals(request.getOrigin().toString().replaceFirst("/$",""))||
+       request.getResources().length!=1||!PermissionRequest.RESOURCE_VIDEO_CAPTURE.equals(request.getResources()[0])||pendingCamera!=null){
+      request.deny();return;
+    }
+    if(checkSelfPermission(android.Manifest.permission.CAMERA)==android.content.pm.PackageManager.PERMISSION_GRANTED)
+      request.grant(new String[]{PermissionRequest.RESOURCE_VIDEO_CAPTURE});
+    else{pendingCamera=request;requestPermissions(new String[]{android.Manifest.permission.CAMERA},101);}
+   }
+   @Override public void onPermissionRequestCanceled(PermissionRequest request){if(pendingCamera==request)pendingCamera=null;}
+  });
   view.setWebViewClient(new WebViewClient(){
    @Override public boolean shouldOverrideUrlLoading(WebView w,WebResourceRequest req){return !HOME.equals(req.getUrl().toString());}
    @Override public WebResourceResponse shouldInterceptRequest(WebView w,WebResourceRequest req){
@@ -87,8 +100,38 @@ public final class MainActivity extends Activity {
   view.post(()->{if(!isDestroyed()&&HOME.equals(view.getUrl()))view.evaluateJavascript("window.arkReceive&&window.arkReceive(JSON.parse("+JSONObject.quote(message)+"))",null);});
  }
  private void lock(){session="";deliver("{\"id\":-2}");}
- @Override protected void onStop(){background=true;lock();super.onStop();}
- @Override protected void onStart(){super.onStart();background=false;}
+ @Override public void onRequestPermissionsResult(int code,String[] permissions,int[] grants){
+  super.onRequestPermissionsResult(code,permissions,grants);
+  if(code==101&&pendingCamera!=null){
+   PermissionRequest r=pendingCamera;pendingCamera=null;
+   if(open()&&grants.length==1&&grants[0]==android.content.pm.PackageManager.PERMISSION_GRANTED)r.grant(new String[]{PermissionRequest.RESOURCE_VIDEO_CAPTURE});
+   else r.deny();
+  }
+ }
+ @Override protected void onStop(){
+  background=true;lock();
+  SyncJob.editing=true;SyncJob.visible=false;
+  final long epoch=++SyncJob.generation;
+  view.evaluateJavascript("Boolean(document.body.dataset.dirty||window.arkDraft?.())",state->{
+   if(!background||SyncJob.generation!=epoch)return;
+   SyncJob.editing=!"false".equals(state);
+   if(!SyncJob.editing)SyncJob.schedule(this,true);
+  });
+  super.onStop();
+ }
+ @Override protected void onStart(){
+  super.onStart();background=false;SyncJob.visible=true;SyncJob.generation++;
+  SyncJob.schedule(this,false);
+  queue.execute(()->{
+   synchronized(SyncJob.gate){
+    SharedPreferences prefs=getSharedPreferences("link",0);
+    if(prefs.getBoolean("refresh",false)){
+     prefs.edit().remove("refresh").apply();
+     view.post(()->{if(!isDestroyed()&&HOME.equals(view.getUrl())){session="";view.reload();}});
+    }
+   }
+  });
+ }
  @Override protected void onDestroy(){network.shutdownNow();queue.execute(()->db.close());queue.shutdown();view.destroy();super.onDestroy();}
  @Override public void onBackPressed(){back();}
  private void back(){if(!open())moveTaskToBack(true);else deliver("{\"id\":-5}");}
@@ -129,12 +172,12 @@ public final class MainActivity extends Activity {
  private JSONArray rows(String sql,String...params)throws Exception{
   JSONArray rows=new JSONArray();try(Cursor c=db.rawQuery(sql,params)){while(c.moveToNext())rows.put(c.getString(0));}return rows;
  }
- private void put(String table,JSONObject obj)throws Exception{
+ private static void put(SQLiteDatabase db,String table,JSONObject obj)throws Exception{
   String value=obj.toString(),id=obj.getString("id");
   if(value.getBytes(StandardCharsets.UTF_8).length>1500000)throw new IOException("Individual records must fit within 1.5 MB on Android.");
   db.execSQL("INSERT OR REPLACE INTO "+table+" VALUES(?,?)",new Object[]{id,value});
  }
- private void save(JSONArray changes,JSONArray baseline)throws Exception{
+ static void persist(SQLiteDatabase db,JSONArray changes,JSONArray baseline)throws Exception{
   db.beginTransaction();
   try{
    for(int j=0;j<changes.length();j++){
@@ -146,11 +189,11 @@ public final class MainActivity extends Activity {
      db.execSQL("INSERT INTO revisions(id,data) SELECT id,data FROM items WHERE id=?",new Object[]{id});
      db.execSQL("DELETE FROM revisions WHERE id=? AND seq NOT IN (SELECT seq FROM revisions WHERE id=? ORDER BY seq DESC LIMIT 25)",new Object[]{id,id});
     }
-    put("items",item);
+    put(db,"items",item);
    }
    if(baseline!=null){
     db.delete("baseline",null,null);
-    for(int j=0;j<baseline.length();j++)put("baseline",baseline.getJSONObject(j));
+    for(int j=0;j<baseline.length();j++)put(db,"baseline",baseline.getJSONObject(j));
    }
    db.setTransactionSuccessful();
   }finally{db.endTransaction();}
@@ -175,11 +218,11 @@ public final class MainActivity extends Activity {
    case "document":return rows("SELECT data FROM items WHERE id=?",(String)data);
    case "history":return rows("SELECT data FROM revisions WHERE id=? ORDER BY seq DESC LIMIT 25",(String)data);
    case "search":return rows("SELECT id FROM items WHERE instr(lower(data),lower(?))>0 LIMIT 150",(String)data);
-   case "save":save((JSONArray)data,null);return true;
+   case "save":persist(db,(JSONArray)data,null);return true;
    case "syncReset":db.delete("baseline",null,null);return true;
    case "syncBase":return rows("SELECT data FROM baseline");
-   case "syncApply":JSONObject apply=(JSONObject)data;save(apply.getJSONArray("rows"),apply.getJSONArray("base"));getSharedPreferences("link",0).edit().putString("last",Instant.now().toString()).apply();return true;
-   default:if(op.startsWith("sync"))return link.run(op,(JSONObject)data);throw new IOException("This tool is available on Windows.");
+   case "syncApply":JSONObject apply=(JSONObject)data;persist(db,apply.getJSONArray("rows"),apply.getJSONArray("base"));getSharedPreferences("link",0).edit().remove("syncError").putString("last",Instant.now().toString()).apply();return true;
+   default:if(op.startsWith("sync")){JSONObject result=link.run(op,(JSONObject)data);if(op.equals("syncPair")||op.equals("syncRevoke")||op.equals("syncBackground"))SyncJob.schedule(this,false);return result;}throw new IOException("This tool is available on Windows.");
   }
  }
 }

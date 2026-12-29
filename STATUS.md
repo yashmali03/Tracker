@@ -1,4 +1,12 @@
-# ARK OS · Android 0.7.1 and Windows 0.7.0
+# ARK OS · Windows and Android 0.8.0
+
+Pair by scanning a five-minute desktop QR code and confirming the PC address. Manual pairing remains available. See [setup](README.md) for upgrades, connection requirements and troubleshooting.
+
+Closing the paired Windows window keeps the listener in the tray. Android requests Wi-Fi sync after leaving the app with edits saved and periodically about every 15 minutes. Android can delay jobs. Keep the PC app running and unlocked on an awake PC. Unlock again after daily lock or restart. No cloud relay. Attachments stay local.
+
+Verified 111 automated tests, interrupted write recovery, simulated QR camera capture and phone exchange, Windows tray TLS pairing and sync on loopback, native smoke and benchmark runs, MSI contents and APK signature. A physical Android camera, scheduled jobs on a handset and cross-device Wi-Fi still need testing. The Windows installer is unsigned.
+
+## Earlier release · Android 0.7.1 and Windows 0.7.0
 
 ## Android update 0.7.1
 

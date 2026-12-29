@@ -17,7 +17,7 @@ static class SyncChecks
         }
         using (service=new MobileSync(path,()=>true,Respond,true))await Run(service);
     }
-    public static async Task Run(MobileSync service)
+    public static async Task Run(MobileSync service,Action? background=null)
     {
         const string ip="127.0.0.1";
         var pair=JsonSerializer.SerializeToNode(service.Command("syncPair",ip))!;
@@ -45,6 +45,8 @@ static class SyncChecks
         if((await Send(new{token,code=code[1]}))["error"]==null)throw new Exception("Code replay");
         if((await Send(new{token=new string('0',64),changes=Array.Empty<int>()}))["error"]==null)throw new Exception("Unauthorized access");
         service.Stop();service.Resume();
+        if(!service.PairedAndRunning)throw new Exception("Pairing did not survive reconnect");
+        background?.Invoke();
         var row=new{id="sync-test",title="From phone",kind="Task",created="2026-01-01T10:00:00Z",updated="2026-01-01T10:00:00Z"};
         var sent=await Send(new{token,changes=new[]{new{row}}});
         if(sent["rows"]==null)throw new Exception("Exchange failed "+sent["error"]);

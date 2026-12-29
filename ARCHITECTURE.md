@@ -1,8 +1,12 @@
 # ARK OS architecture
 
-## Local device sync in 0.7
+## Local device sync in 0.8
 
 The PC opts into one private IPv4 interface and one phone. MobileSync.cs uses TLS via SslStream on TCP 48721. A single-use code combines a 20-hex-digit certificate fingerprint prefix and an eight-digit random secret. Five attempts and a five-minute lifetime limit pairing. The Android client checks the displayed prefix before sending the secret, then pins the full SHA-256 fingerprint. A random 32-byte phone credential is protected with Android Keystore AES-GCM. Windows stores a token digest and certificate using current-user DPAPI outside planner backups. Revocation removes this trust state. The server stops when locked. No external relay is used.
+
+Pairing.tsx encodes the same local address, certificate prefix and temporary secret in an ARK1 QR. The camera stream is restricted to the bundled page, video capture only, with opt-in permission. No phone credentials are encoded in the QR. Closing a paired Windows window keeps the running WebView2 instance and authenticated listener in the tray. The normal lock, midnight and explicit quit rules remain in force.
+
+SyncJob.java schedules a one-off Wi-Fi job after Android backgrounds a clean editor and a persisted periodic job. It compares committed records with the baseline, sends changes over the existing pinned link and applies nonconflicting results through the shared transactional SQLite writer. Conflicting baselines are retained. The job checks activity generation before committing, and a returning activity checks the refresh flag before using its previous view. No background PIN unlock or login entry is generated.
 
 The Android client sends changed records with their prior shared versions. The desktop renderer validates the proposed records, compares fields and writes an accepted batch using the normal storage bridge. The response supplies a fresh logical snapshot without preferences, login history, timer or attachment blobs. Different fields can merge on ordinary tasks. Simultaneously changed documents, financial and executive records require explicit choices. Android applies incoming rows and the shared baseline in a SQLite transaction. Conflicting copies retain their earlier baseline until resolved. Desktop permanent deletions propagate to an unchanged phone copy. A phone edit against a desktop deletion triggers a conflict. This is snapshot-based sync with whole-workspace validation, not an incremental replication log. Financial entries created independently with different IDs remain separate.
 

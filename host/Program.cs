@@ -21,6 +21,7 @@ static class Program
             var view = new WebView2 { Dock = DockStyle.Fill, DefaultBackgroundColor = form.BackColor };
             form.Controls.Add(view);
             using var tray = new NotifyIcon { Icon = form.Icon, Text = "ARK OS" };
+            MobileSync? backgroundLink=null;
             bool closing = false, approved = false, discard = false;
             tray.DoubleClick += (_, _) => form.Reveal();
             tray.ContextMenuStrip = new ContextMenuStrip();
@@ -50,6 +51,7 @@ static class Program
                     const string url = "https://ark.invalid/index.html";
                     bool activeSession = false;
                     var mobile=new MobileSync(root,()=>access.Open,message=>form.BeginInvoke(()=>{if(access.Open&&!form.IsDisposed)core.PostWebMessageAsJson(message);}),smoke);
+                    backgroundLink=mobile;
                     form.FormClosed+=(_,_)=>mobile.Dispose();
                     void Relock() { activeSession = false; access.Lock(); mobile.Stop(); core.PostWebMessageAsJson("{\"id\":-2}"); }
                     var midnight = new System.Windows.Forms.Timer { Interval = 1000 };
@@ -90,7 +92,7 @@ static class Program
                             else if (op == "hotkey") value = form.Hotkey(msg["data"]!.GetValue<string>());
                             else if (op == "activeApp") value = ArkWindow.ActiveApp();
                             else if (op == "idle") value = ArkWindow.IdleSeconds();
-                            else if (op == "background") { form.BackgroundReminders = msg["data"]!.GetValue<bool>(); tray.Visible = form.BackgroundReminders; value = true; }
+                            else if (op == "background") { form.BackgroundReminders = msg["data"]!.GetValue<bool>(); tray.Visible = form.BackgroundReminders||!form.Visible; value = true; }
                             else if (op == "quitApproved")
                             {
                                 discard = true; form.Quit = true; form.BeginInvoke(form.Close); value = true;
@@ -110,7 +112,7 @@ static class Program
             form.FormClosing += async (_, e) =>
             {
                 if (approved || view.CoreWebView2 == null) return;
-                if (form.BackgroundReminders && !form.Quit && e.CloseReason == CloseReason.UserClosing) { e.Cancel = true; form.Hide(); return; }
+                if ((form.BackgroundReminders||backgroundLink?.PairedAndRunning==true) && !form.Quit && e.CloseReason == CloseReason.UserClosing) { e.Cancel = true;tray.Visible=true;form.Hide();return; }
                 e.Cancel = true;
                 if (closing) return;
                 closing = true;

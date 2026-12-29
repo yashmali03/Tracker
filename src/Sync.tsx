@@ -1,3 +1,4 @@
+import { PairQR, Scanner } from "./Pairing";
 import { useState, useEffect } from "react";
 import {
   mobile,
@@ -27,6 +28,8 @@ type Info = {
   host: string;
   device: string;
   active?: boolean;
+  background?: boolean;
+  syncError?: string;
   addresses?: string[];
   last?: string;
   code?: string;
@@ -167,6 +170,8 @@ export function SyncRuntime() {
   useEffect(() => {
     if (!desktop || locked || !ready) return;
     if (mobile) {
+      (window as any).arkDraft = () =>
+        !!(get().editing || get().busy || get().modal);
       const first = setTimeout(() => synchronize(), 1500),
         timer = setInterval(() => synchronize(), 45000);
       return () => {
@@ -181,6 +186,8 @@ export function SyncRuntime() {
   return null;
 }
 export function SyncPanel() {
+  const [scan, scanning] = useState(false),
+    [manual, enter] = useState(false);
   const [info, show] = useState<Info>(),
     [address, choose] = useState(""),
     [code, type] = useState(""),
@@ -210,7 +217,26 @@ export function SyncPanel() {
       window.removeEventListener("link-status", refresh);
     };
   }, [locked]);
-  async function command(op: string) {
+  useEffect(() => {
+    if (locked) {
+      scanning(false);
+      type("");
+    }
+  }, [locked]);
+  async function command(
+    op: string,
+    scanData?: { host: string; code: string },
+  ) {
+    if (
+      op === "syncPair" &&
+      mobile &&
+      !(await ask(
+        "Pair with " + (scanData?.host || address) + "?",
+        "Confirm this is your PC. Your planner records and finances will merge with its workspace. Sync will continue in the background.",
+        "Pair devices",
+      ))
+    )
+      return;
     if (
       op === "syncRevoke" &&
       !(await ask(
@@ -226,14 +252,15 @@ export function SyncPanel() {
     try {
       const i = await call<Info>(
         op,
-        mobile ? { host: address, code } : address,
+        mobile ? scanData || { host: address, code } : address,
       );
       if (mobile && op === "syncRevoke") await call("syncReset");
       show(i);
       type("");
       problem = "";
       conflicts = [];
-      if (mobile && i.device) await synchronize(true);
+      if (mobile && i.device && op !== "syncBackground")
+        await synchronize(true);
     } catch (e) {
       warn(String(e));
     } finally {
@@ -248,9 +275,10 @@ export function SyncPanel() {
     >
       <div className="stack syncPanel">
         <p>
-          Use the same private Wi-Fi network. Keep both apps open and unlocked.
-          Pairing merges planner records, including private notes and finances.
-          PINs, settings, active timers and attachments stay on each device.
+          Use the same private Wi-Fi. Close the PC window to keep sync running
+          in the tray. Locking or quitting ARK OS on the PC pauses sync. Pairing
+          merges planner records, including private notes and finances. PINs,
+          settings, active timers and attachments stay on each device.
         </p>
         {paired && <h2>{info.device}</h2>}
         {info?.last && (
@@ -258,32 +286,75 @@ export function SyncPanel() {
         )}
         {mobile ? (
           <>
-            <label>
-              Desktop IPv4 address
-              <input
-                autoComplete="off"
-                inputMode="decimal"
-                placeholder="192.168.1.20"
-                value={address}
-                onChange={(e) => choose(e.target.value)}
-              />
-            </label>
-            {!paired && (
-              <label>
-                Code displayed on desktop
-                <input
-                  autoCapitalize="characters"
-                  autoComplete="off"
-                  spellCheck={false}
-                  value={code}
-                  onChange={(e) => type(e.target.value)}
-                  placeholder="Enter the entire pairing code"
+            {!paired &&
+              (scan && !locked ? (
+                <Scanner
+                  cancel={() => scanning(false)}
+                  found={(host, code) => {
+                    scanning(false);
+                    choose(host);
+                    type(code);
+                    void command("syncPair", { host, code });
+                  }}
                 />
+              ) : (
+                <>
+                  <button
+                    className="primary"
+                    disabled={busy}
+                    onClick={() => scanning(true)}
+                  >
+                    Scan desktop QR
+                  </button>
+                  <button onClick={() => enter(!manual)}>
+                    {manual ? "Hide manual entry" : "Enter code manually"}
+                  </button>
+                </>
+              ))}
+            {paired && (
+              <label className="inline">
+                <input
+                  type="checkbox"
+                  checked={!!info?.background}
+                  disabled={busy}
+                  onChange={() => command("syncBackground")}
+                />{" "}
+                Sync in the background
               </label>
+            )}
+            {paired && info?.syncError && <small>{info.syncError}</small>}
+            {(paired || manual) && !scan && (
+              <>
+                <label>
+                  Desktop IPv4 address
+                  <input
+                    autoComplete="off"
+                    inputMode="decimal"
+                    placeholder="192.168.1.20"
+                    value={address}
+                    onChange={(e) => choose(e.target.value)}
+                  />
+                </label>
+                {!paired && (
+                  <label>
+                    Code displayed on desktop
+                    <input
+                      autoCapitalize="characters"
+                      autoComplete="off"
+                      spellCheck={false}
+                      value={code}
+                      onChange={(e) => type(e.target.value)}
+                      placeholder="Enter the entire pairing code"
+                    />
+                  </label>
+                )}
+              </>
             )}
             <p>
               {paired
-                ? "Automatic sync every 45 seconds while idle."
+                ? info?.background
+                  ? "Every 45 seconds when open. Android schedules background checks and may delay them to save battery."
+                  : "Automatic sync every 45 seconds when open."
                 : "On your PC, open Settings → Devices and select Pair phone."}
             </p>
           </>
@@ -300,12 +371,7 @@ export function SyncPanel() {
             {!info?.addresses?.length && (
               <p>Connect to a private IPv4 network to start.</p>
             )}
-            {info?.code && (
-              <div className="syncCode">
-                <small>{info.host} · one use · valid for five minutes</small>
-                <code>{info.code}</code>
-              </div>
-            )}
+            {info?.code && <PairQR host={info.host} code={info.code} />}
             {paired && (
               <p>
                 {info?.active ? "Listening on " + info.host : "Sync paused"}
@@ -318,7 +384,7 @@ export function SyncPanel() {
           </>
         )}
         <div className="actions">
-          {!paired && (
+          {!paired && (!mobile || (manual && !scan)) && (
             <button
               disabled={busy || !address || (mobile && !code)}
               className="primary"

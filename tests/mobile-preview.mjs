@@ -1,3 +1,6 @@
+import React from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { QRCodeSVG } from "qrcode.react";
 import { chromium } from "playwright-core";
 import { resolve } from "node:path";
 import { existsSync } from "node:fs";
@@ -40,7 +43,10 @@ try {
         if (op === "all" || op === "export")
           value = Array.from(rows.values()).map((x) => JSON.stringify(x));
         if (op === "save") for (const r of data) rows.set(r.id, r);
-        if (op === "syncPair") paired = true;
+        if (op === "syncPair") {
+          paired = true;
+          window.pairData = data;
+        }
         if (op === "syncInfo" || op === "syncPair")
           value = paired
             ? { host: "192.168.1.20", device: "Test PC" }
@@ -131,12 +137,42 @@ try {
   await click("More");
   await click("Settings");
   await click("Devices");
-  await p.getByLabel("Desktop IPv4 address").fill("192.168.1.20");
-  await p.getByLabel("Code displayed on desktop").fill("CAFE");
+  const code = "A0123456789BCDEF0012-12345678",
+    host = "192.168.1.20";
+  const qr = renderToStaticMarkup(
+    React.createElement(QRCodeSVG, {
+      value: "ARK1|" + host + "|" + code,
+      marginSize: 4,
+      level: "M",
+      size: 480,
+      xmlns: "http://www.w3.org/2000/svg",
+    }),
+  );
+  await p.evaluate(async (svg) => {
+    const picture = new Image();
+    picture.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+    await picture.decode();
+    const canvas = document.createElement("canvas");
+    canvas.width = canvas.height = 480;
+    const ctx = canvas.getContext("2d");
+    navigator.mediaDevices.getUserMedia = async () => {
+      const stream = canvas.captureStream(15);
+      window.track = stream.getVideoTracks()[0];
+      const id = setInterval(() => {
+        ctx.drawImage(picture, 0, 0);
+        if (window.track.readyState === "ended") clearInterval(id);
+      }, 60);
+      return stream;
+    };
+  }, qr);
   await measure("Pairing");
   await p.screenshot({ path: ".tools/android-pair.png" });
-  await click("Pair & sync");
+  await click("Scan desktop QR");
+  await p.getByText("Pair with " + host + "?", { exact: true }).waitFor();
+  assert.equal(await p.evaluate(() => window.track.readyState), "ended");
+  await click("Pair devices");
   await p.getByText("Sync complete").waitFor();
+  assert.deepEqual(await p.evaluate(() => window.pairData), { host, code });
   assert.deepEqual(await p.evaluate(() => window.transferred), ["Phone test"]);
   await click("Plan");
   await p.getByText("Desktop test", { exact: true }).first().waitFor();

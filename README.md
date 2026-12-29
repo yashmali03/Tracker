@@ -1,18 +1,19 @@
-# ARK OS · Windows 0.7.0 and Android 0.7.1
+# ARK OS · Windows and Android 0.8.0
 
-[Windows installer](https://github.com/yashmali03/Tracker/releases/download/v0.7.0/ARK-OS.msi) · [Android test APK](https://github.com/yashmali03/Tracker/releases/download/v0.7.1/mobile.apk) · [Android release notes](https://github.com/yashmali03/Tracker/releases/tag/v0.7.1)
+[Windows installer](https://github.com/yashmali03/Tracker/releases/download/v0.8.0/ARK-OS.msi) · [Android test APK](https://github.com/yashmali03/Tracker/releases/download/v0.8.0/mobile.apk) · [Release notes](https://github.com/yashmali03/Tracker/releases/tag/v0.8.0)
 
 The shared React frontend now uses black, white and red, rounded cards, grayscale mountain artwork and a local Doto display font. The Android layout adds a bottom navigation bar. This independent project is inspired by Nothing OS.
 
 ## Pair an Android phone
 
-1. Back up your PC workspace and fully quit the previous app, including the tray icon. Install 0.7.0 on Windows and 0.7.1 on Android. Install the APK over the previous build without uninstalling to keep phone data and pairing. The Android preview requires Android 9 or later and a current Android System WebView. Set a separate four-digit PIN on the phone.
+1. Back up your PC workspace and fully quit the previous app, including the tray icon. Install 0.8.0 on both devices. Install the APK over the previous build without uninstalling to keep phone data and pairing. The Android preview requires Android 9 or later and a current Android System WebView. Set a separate four-digit PIN on the phone.
 2. Put both devices on the same trusted private Wi-Fi network. Unlock the PC, open Settings → Devices, choose the Wi-Fi IPv4 address and select **Pair phone**. If Windows prompts, restrict firewall access to your trusted private network. Keep TCP 48721 off the public internet.
-3. On the phone, choose **More → Settings → Devices**. Enter the displayed IPv4 address and the complete pairing code including the digits after the hyphen. Select **Pair & sync** within five minutes. The first exchange combines existing records on both devices, including notes and finances. Test with non-sensitive data first.
-4. Leave both apps unlocked, with editors closed. Use **Sync now** or wait for the phone to check every 45 seconds in the foreground. Pairing persists after restart. If the PC address changes, select the new address on the PC and enter it on the phone using **Connect address**. Resolve overlapping edits in Devices on the phone.
-5. Use **Pause** or **Revoke phone** on the desktop to stop access. **Disconnect** on the phone removes its saved connection. Disconnecting keeps previously downloaded records. Use the same workspace when reconnecting. Pairing with another workspace could mix its records with your local data.
+3. On Android, choose **More → Settings → Devices → Scan desktop QR**. Allow camera access, scan the QR on your PC and confirm the displayed PC address. Or use manual entry on both devices. The code expires after five minutes. Existing pairings carry over without a scan. Never share a photo of the pairing screen.
+4. Save changes and close editors. Close the Windows window to leave ARK OS running in the tray. Put the phone app in the background. Android requests a check after leaving and periodic Wi-Fi checks about every 15 minutes. Android controls timing and can delay jobs. Turn off **Sync in the background** under Devices to opt out. While open, the phone checks every 45 seconds and offers **Sync now**. Resolve conflicts in Devices on the phone.
+5. Keep the PC awake and reachable. After reboot, open ARK OS on the PC and unlock it. PC app lock, daily relock, sleep, Pause or Quit suspend exchanges. Force-stopping the Android app interrupts background work. If the PC address changes, update both devices under **Connect address**.
+6. Use **Pause** or **Revoke phone** on the desktop to stop access. **Disconnect** on the phone removes its saved connection. Disconnecting keeps previously downloaded records. Use the same workspace when reconnecting. Pairing with another workspace could mix its records with your local data.
 
-One phone per PC. No cloud relay, background service or Android launcher widgets. File attachments, in-progress timers, PINs, preferences and revision history stay local. Embedded content inside a note is part of that record. Completed time logs may contain app names if you enabled tracking. Use the desktop for backups, file transfers and permanent deletion. See [Android build notes](mobile/README.md).
+One phone per PC. No cloud relay or Android launcher widgets. File attachments, in-progress timers, PINs, preferences and revision history stay local. Embedded content inside a note is part of that record. Completed time logs may contain app names if you enabled tracking. Use the desktop for backups, file transfers and permanent deletion. See [Android build notes](mobile/README.md).
 
 ARK OS is a local planner for Windows x64 and Android. This is a working preview with an incomplete feature set. See [implementation and test notes](STATUS.md) before using it for important records.
 

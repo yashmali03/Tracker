@@ -42,10 +42,11 @@ final class Link {
   return ip;
  }
  JSONObject info()throws Exception{
-  return new JSONObject().put("device",prefs.contains("secret")?"ARK OS desktop":"").put("host",prefs.getString("host","")).put("last",prefs.getString("last",""));
+  return new JSONObject().put("background",SyncJob.enabled(prefs)).put("syncError",prefs.getString("syncError","")).put("device",prefs.contains("secret")?"ARK OS desktop":"").put("host",prefs.getString("host","")).put("last",prefs.getString("last",""));
  }
  JSONObject run(String op,JSONObject data)throws Exception{
   if(op.equals("syncInfo"))return info();
+  if(op.equals("syncBackground")){prefs.edit().putBoolean("auto",!SyncJob.enabled(prefs)).remove("syncError").apply();return info();}
   if(op.equals("syncRevoke")){if(!prefs.edit().clear().commit())throw new IOException("Disconnect failed");return info();}
   if(op.equals("syncStart")){
    String host=data.getString("host").trim();privateHost(host);

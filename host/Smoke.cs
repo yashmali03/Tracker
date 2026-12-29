@@ -116,7 +116,7 @@ static class Smoke
             }
             var timing = await core.ExecuteScriptAsync("({clicks:samples.length,meanTwoFramesMs:Math.round(samples.reduce((x,y)=>x+y,0)/samples.length),frameCount:frames.length,meanFrameMs:Math.round(frames.reduce((x,y)=>x+y,0)/frames.length)})");
             File.AppendAllText(log, "Navigation sample " + timing + Environment.NewLine);
-            await Click("Devices"); await Wait("document.querySelector('.syncPanel')"); await Click("Alerts & shortcuts"); await Wait("document.body.textContent.includes('Capture key')");
+            await Click("Devices"); await Wait("document.querySelector('.syncPanel')"); await Click("Pair phone");await Wait("document.querySelector('.pairQR svg')");await Click("Cancel pairing"); await Click("Alerts & shortcuts"); await Wait("document.body.textContent.includes('Capture key')");
             await Click("Automation"); await Wait("document.body.textContent.includes('Task rules')");
             await Click("Privacy & data"); await Wait("document.body.textContent.includes('Back up now')");
             await Wait("document.body.textContent.includes('3 unlocks')");
@@ -188,7 +188,8 @@ static class Smoke
             await Click("CEO Office"); await Wait("document.body.textContent.includes('Supplier delays')");
             await Click("Save board brief"); await Wait("document.querySelector('.tiptap')?.innerText.includes('Expand distribution')");
             await Click("Close");
-            await SyncChecks.Run(mobile);
+            await SyncChecks.Run(mobile,()=>{window.Close();if(window.Visible)throw new Exception("Paired window did not minimize to tray");});
+            window.Show();
             File.AppendAllText(log,"PASS TLS pairing, token checks, reconnect, push, pull and revocation\n");
             File.AppendAllText(log, "PASS native desktop smoke test"); Result = 0;
         }

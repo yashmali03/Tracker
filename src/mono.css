@@ -281,6 +281,29 @@ body .timerTile strong,
 body .sceneClock {
   letter-spacing: 0;
 }
+.pairQR {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  text-align: center;
+}
+.pairQR :is(svg, video) {
+  display: block;
+  max-width: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+  border-radius: 14px;
+}
+.pairQR video {
+  width: min(70vw, 320px);
+  background: var(--input);
+}
+.pairQR code {
+  display: block;
+  font-size: 1rem;
+  user-select: all;
+  overflow-wrap: anywhere;
+}
 .syncPanel {
   max-width: 46rem;
   overflow-wrap: anywhere;
