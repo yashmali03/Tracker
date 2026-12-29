@@ -24,7 +24,17 @@ import {
   percent,
   make,
 } from "./model";
-import { get, useApp, edit, go, add, complete, timer, prefs } from "./store";
+import {
+  mobile,
+  get,
+  useApp,
+  edit,
+  go,
+  add,
+  complete,
+  timer,
+  prefs,
+} from "./store";
 import { Icon, Panel, Row } from "./ui";
 const Landscape = memo(function Landscape() {
   // Layered ridges and individual pine silhouettes use deterministic geometry.
@@ -93,14 +103,17 @@ export function ClockCard() {
     return () => clearInterval(h);
   }, []);
   return (
-    <button className="scene" onClick={() => go("Today")}>
+    <button
+      className="scene"
+      onClick={() => go(mobile ? "Daily brief" : "Today")}
+    >
       <Landscape />
       <span className="sceneClock">
         {format(t, "HH:mm")}
         <small>{format(t, "EEEE, MMMM d")}</small>
       </span>
       <span className="sceneFoot">
-        Open today <ArrowUpRight />
+        {mobile ? "Daily brief" : "Open today"} <ArrowUpRight />
       </span>
     </button>
   );
@@ -145,6 +158,28 @@ export function SessionCard({
     }
     go("Focus");
   };
+  if (mobile)
+    return (
+      <section className="hero phoneFocus">
+        <button className="focusChoice" onClick={() => go("Focus")}>
+          <small>
+            {s ? (s.start ? "In session" : "Paused") : "Focus timer"}
+          </small>
+          <span>{s?.title || focus?.title || "Choose a task"}</span>
+        </button>
+        <button
+          className="phoneStart"
+          aria-label={s ? "Open session" : "Start focus"}
+          onClick={start}
+        >
+          <strong>
+            {String(Math.floor(seconds / 60)).padStart(2, "0")}:
+            {String(seconds % 60).padStart(2, "0")}
+          </strong>
+          <i>{s ? <ArrowUpRight /> : <Play fill="currentColor" />}</i>
+        </button>
+      </section>
+    );
   return (
     <Panel
       title="Focus timer"
@@ -276,7 +311,7 @@ export function Planner() {
     .sort((a, b) => (a.at || "").localeCompare(b.at || ""));
   return (
     <Panel
-      title="Weekly schedule"
+      title={mobile ? "Schedule" : "Weekly schedule"}
       cls={p.wide.includes("Agenda") ? "planner wide" : "planner"}
       action={
         <div className="inline">
@@ -324,6 +359,17 @@ export function Planner() {
             Add event
           </button>
         </>
+      ) : mobile ? (
+        <button className="phoneFree" onClick={() => add("Event", day)}>
+          <span>
+            No plans{" "}
+            {day === today ? "today" : "on " + format(parseISO(day), "MMM d")}
+          </span>
+          <b>
+            <Plus />
+            Add event
+          </b>
+        </button>
       ) : (
         <div className="slots">
           {[

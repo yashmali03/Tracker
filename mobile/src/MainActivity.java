@@ -7,6 +7,7 @@ import android.net.Uri;
 import android.os.*;
 import android.view.*;
 import android.webkit.*;
+import android.widget.FrameLayout;
 import java.io.*;
 import java.nio.charset.StandardCharsets;
 import java.security.*;
@@ -38,7 +39,7 @@ public final class MainActivity extends Activity {
   db.execSQL("CREATE INDEX IF NOT EXISTS revisions_id ON revisions(id,seq)");
   db.execSQL("CREATE TABLE IF NOT EXISTS baseline(id TEXT PRIMARY KEY,data TEXT NOT NULL)");
   db.execSQL("CREATE TABLE IF NOT EXISTS logins(day TEXT PRIMARY KEY,first TEXT,last TEXT,count INTEGER)");
-  view=new WebView(this);view.setBackgroundColor(0xff141717);
+  view=new WebView(this);view.setBackgroundColor(0xff000000);
   WebSettings settings=view.getSettings();settings.setJavaScriptEnabled(true);settings.setAllowFileAccess(false);settings.setAllowContentAccess(false);
   settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);settings.setGeolocationEnabled(false);
   view.setWebViewClient(new WebViewClient(){
@@ -53,14 +54,30 @@ public final class MainActivity extends Activity {
    }
   });
   view.addJavascriptInterface(new Bridge(),"ArkNative");
-  setContentView(view);
+  // WebView renders its own viewport. Constrain the view itself, including
+  // fixed elements and dialogs, instead of applying padding inside Chromium.
+  FrameLayout safeArea=new FrameLayout(this);
+  safeArea.setBackgroundColor(0xff000000);
+  safeArea.addView(view,new FrameLayout.LayoutParams(
+    ViewGroup.LayoutParams.MATCH_PARENT,ViewGroup.LayoutParams.MATCH_PARENT));
   if(Build.VERSION.SDK_INT>=30){
    getWindow().setDecorFitsSystemWindows(false);
-   view.setOnApplyWindowInsetsListener((v,insets)->{
-    android.graphics.Insets b=insets.getInsets(WindowInsets.Type.systemBars()|WindowInsets.Type.displayCutout()|WindowInsets.Type.ime());
-    v.setPadding(b.left,b.top,b.right,b.bottom);return WindowInsets.CONSUMED;
+   WindowInsetsController controller=getWindow().getInsetsController();
+   if(controller!=null)controller.setSystemBarsAppearance(0,
+    WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS|WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS);
+   safeArea.setOnApplyWindowInsetsListener((parent,insets)->{
+    android.graphics.Insets bars=insets.getInsetsIgnoringVisibility(
+     WindowInsets.Type.systemBars()|WindowInsets.Type.displayCutout());
+    android.graphics.Insets keyboard=insets.getInsets(WindowInsets.Type.ime());
+    parent.setPadding(Math.max(bars.left,keyboard.left),Math.max(bars.top,keyboard.top),
+      Math.max(bars.right,keyboard.right),Math.max(bars.bottom,keyboard.bottom));
+    return WindowInsets.CONSUMED;
    });
   }
+  setContentView(safeArea);
+  if(Build.VERSION.SDK_INT>=33)getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
+    android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT,this::back);
+  safeArea.post(safeArea::requestApplyInsets);
   view.loadUrl(HOME);
   view.postDelayed(new Runnable(){public void run(){
    if(isDestroyed())return;if(!session.isEmpty()&&!open())lock();view.postDelayed(this,1000);
@@ -73,7 +90,8 @@ public final class MainActivity extends Activity {
  @Override protected void onStop(){background=true;lock();super.onStop();}
  @Override protected void onStart(){super.onStart();background=false;}
  @Override protected void onDestroy(){network.shutdownNow();queue.execute(()->db.close());queue.shutdown();view.destroy();super.onDestroy();}
- @Override public void onBackPressed(){if(!open())moveTaskToBack(true);else deliver("{\"id\":-5}");}
+ @Override public void onBackPressed(){back();}
+ private void back(){if(!open())moveTaskToBack(true);else deliver("{\"id\":-5}");}
  private final class Bridge{
   @JavascriptInterface public void send(String s){
    try{

@@ -196,6 +196,18 @@ function Palette() {
     >
       {modal === "modules" ? (
         <div className="moduleList">
+          {mobile && (
+            <div className="captureGrid phoneTools">
+              <button onClick={() => go("Settings")}>
+                <Settings />
+                Settings
+              </button>
+              <button onClick={() => set({ modal: "layout" })}>
+                <SlidersHorizontal />
+                Customize
+              </button>
+            </div>
+          )}
           {modules.map(([title, names]) => (
             <section key={title}>
               <h3>{title}</h3>
@@ -212,9 +224,11 @@ function Palette() {
               </div>
             </section>
           ))}
-          <button className="plain" onClick={() => go("Settings")}>
-            <Settings /> Settings
-          </button>
+          {!mobile && (
+            <button className="plain" onClick={() => go("Settings")}>
+              <Settings /> Settings
+            </button>
+          )}
         </div>
       ) : modal === "capture" ? (
         <Capture />
@@ -449,7 +463,7 @@ function Shell() {
       )}
       <div className="body">
         <div className="top">
-          {!small && (
+          {!mobile && !small && (
             <Icon
               label="Toggle navigation"
               onClick={() => prefs({ rail: !compact })}
@@ -457,20 +471,40 @@ function Shell() {
               <PanelLeft />
             </Icon>
           )}
-          <button className="datehead" onClick={() => go("Calendar")}>
-            <CalendarDays />
-            <span>
-              {format(new Date(), "EEEE, d MMM")}
-              <small>
-                {busy
-                  ? "Saving…"
-                  : desktop
-                    ? "Local workspace"
-                    : "Local preview"}
-              </small>
-            </span>
-          </button>
-          <button className="search" onClick={() => set({ modal: "search" })}>
+          {mobile ? (
+            <>
+              <button
+                className="phoneBrand"
+                aria-label="ARK OS home"
+                onClick={() => go("Command Center")}
+              >
+                ARK OS
+                <i />
+              </button>
+              <Icon label="Open calendar" onClick={() => go("Calendar")}>
+                <CalendarDays />
+              </Icon>
+            </>
+          ) : (
+            <button className="datehead" onClick={() => go("Calendar")}>
+              <CalendarDays />
+              <span>
+                {format(new Date(), "EEEE, d MMM")}
+                <small>
+                  {busy
+                    ? "Saving…"
+                    : desktop
+                      ? "Local workspace"
+                      : "Local preview"}
+                </small>
+              </span>
+            </button>
+          )}
+          <button
+            aria-label="Search"
+            className="search"
+            onClick={() => set({ modal: "search" })}
+          >
             <Search />
             <span>Search ARK</span>
             <kbd>Ctrl K</kbd>
@@ -481,7 +515,7 @@ function Shell() {
             </Icon>
           )}
           <WindowButton />
-          {timer && (
+          {timer && (!mobile || !dash) && (
             <Icon label="Focus mode" onClick={() => go("Focus")}>
               <Scan className="gold" />
             </Icon>
@@ -503,45 +537,47 @@ function Shell() {
         </div>
         <main key={page} aria-label={page}>
           <div className="content">
-            <div className="heading line">
-              <div>
-                <h1>{page}</h1>
-              </div>
-              <div className="actions">
-                {dash ? (
-                  <>
-                    <button onClick={() => go("Daily brief")}>
-                      <Sun />
-                      Daily brief
-                    </button>
-                    <button onClick={() => set({ modal: "layout" })}>
-                      <SlidersHorizontal />
-                      Customize
-                    </button>
+            {(!mobile || !dash) && (
+              <div className="heading line">
+                <div>
+                  <h1>{page}</h1>
+                </div>
+                <div className="actions">
+                  {dash ? (
+                    <>
+                      <button onClick={() => go("Daily brief")}>
+                        <Sun />
+                        Daily brief
+                      </button>
+                      <button onClick={() => set({ modal: "layout" })}>
+                        <SlidersHorizontal />
+                        Customize
+                      </button>
+                      <button
+                        className="primary"
+                        onClick={() => set({ modal: "capture" })}
+                      >
+                        <Plus />
+                        Quick capture
+                      </button>
+                    </>
+                  ) : types[page] || page === "Reminders" ? (
                     <button
                       className="primary"
-                      onClick={() => set({ modal: "capture" })}
+                      onClick={() =>
+                        add(
+                          types[page] || "Reminder",
+                          ["Today", "Calendar"].includes(page) ? day : "",
+                        )
+                      }
                     >
                       <Plus />
-                      Quick capture
+                      New {(types[page] || "Reminder").toLowerCase()}
                     </button>
-                  </>
-                ) : types[page] || page === "Reminders" ? (
-                  <button
-                    className="primary"
-                    onClick={() =>
-                      add(
-                        types[page] || "Reminder",
-                        ["Today", "Calendar"].includes(page) ? day : "",
-                      )
-                    }
-                  >
-                    <Plus />
-                    New {(types[page] || "Reminder").toLowerCase()}
-                  </button>
-                ) : null}
+                  ) : null}
+                </div>
               </div>
-            </div>
+            )}
             {dash ? (
               <Dashboard />
             ) : page === "Daily brief" ? (

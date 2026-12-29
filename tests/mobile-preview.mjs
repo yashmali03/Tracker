@@ -97,10 +97,28 @@ try {
       "Horizontal overflow on " + name,
     );
   }
-  for (const width of [360, 393, 412]) {
+  for (const width of [320, 360, 393, 412, 432]) {
     await p.setViewportSize({ width, height: 850 });
     await measure("Home " + width);
   }
+  await p.setViewportSize({ width: 835, height: 350 });
+  await measure("Landscape");
+  await p.setViewportSize({ width: 393, height: 800 });
+  await p
+    .getByRole("button", { name: /Daily brief/i })
+    .first()
+    .click();
+  await p.locator(".rhythm").waitFor();
+  await click("Home");
+  await click("More");
+  await p.evaluate(() => window.arkReceive({ id: -5 }));
+  await p.locator("[role=dialog]").waitFor({ state: "hidden" });
+  await p.locator(".phoneProgress button").nth(1).click();
+  await p
+    .getByRole("heading", { name: "Habits", exact: true })
+    .first()
+    .waitFor();
+  await click("Home");
   await click("Add");
   await p.getByLabel("Quick entry").fill("Phone test tomorrow");
   await click("Save task");

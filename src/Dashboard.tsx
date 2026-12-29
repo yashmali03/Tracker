@@ -35,6 +35,7 @@ import {
   due,
 } from "./model";
 import {
+  mobile,
   get,
   add,
   complete,
@@ -333,8 +334,37 @@ export default function Dashboard() {
   return (
     <div className={"overview " + (p.context ? "" : "noContext")}>
       <ClockCard />
+      {mobile && (
+        <div className="phoneProgress">
+          {data.map(([name, n, target], index) => {
+            const I = [CheckSquare, Repeat2, Clock3][index];
+            return (
+              <button
+                key={name}
+                onClick={() => go(["Today", "Habits", "Time Tracker"][index])}
+              >
+                <span>
+                  <I />
+                  {name}
+                </span>
+                <strong>
+                  {index === 2 ? mins(n) : target ? n + " / " + target : "0"}
+                </strong>
+                <i>
+                  <b
+                    style={{
+                      width:
+                        (target ? Math.min(100, (100 * n) / target) : 0) + "%",
+                    }}
+                  />
+                </i>
+              </button>
+            );
+          })}
+        </div>
+      )}
       <SessionCard focus={focus} spent={spent} project={project} />
-      <Rings data={data} />
+      {!mobile && <Rings data={data} />}
       {p.context && (
         <div className="context">
           <Month

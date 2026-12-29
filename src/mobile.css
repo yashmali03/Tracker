@@ -1,6 +1,268 @@
 .phoneNav {
   display: none;
 }
+:root[data-mobile] .phoneBrand {
+  background: none;
+  border: none;
+  justify-content: flex-start;
+  padding: 0 6px;
+  flex: 1;
+  white-space: nowrap;
+  min-width: 0;
+  font: 900 1.3rem var(--display);
+  gap: 5px;
+}
+.phoneBrand i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+:root[data-mobile] .shell .top :is(.search, .icon) {
+  min-width: 44px;
+  min-height: 44px;
+  display: grid;
+  place-items: center;
+  background: transparent;
+  color: var(--txt);
+  padding: 0;
+}
+:root[data-mobile] .top .identity {
+  display: none;
+}
+:root[data-mobile] .shell .content {
+  padding: 0;
+}
+:root[data-mobile] .shell .overview {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+:root[data-mobile] .shell .scene {
+  min-height: clamp(178px, 23dvh, 232px);
+  border-radius: 26px;
+}
+:root[data-mobile] .shell .sceneClock {
+  font-size: clamp(2.75rem, 12vw, 3.4rem);
+  left: 6%;
+  top: 8%;
+}
+:root[data-mobile] .sceneClock small {
+  font-size: 0.7rem;
+}
+:root[data-mobile] .sceneFoot {
+  width: max-content;
+  right: auto;
+  bottom: 12px;
+  left: 12px;
+  gap: 12px;
+  background: #101010ed;
+  min-height: 44px;
+}
+.phoneProgress {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 9px;
+}
+.phoneProgress button {
+  display: grid;
+  justify-items: start;
+  justify-content: stretch;
+  text-align: left;
+  gap: 8px;
+  padding: 14px;
+  min-width: 0;
+  border-radius: 23px;
+  background: var(--panel);
+  border: none;
+}
+.phoneProgress span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font: 500 0.7rem var(--label);
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.phoneProgress span svg {
+  width: 15px;
+  height: 15px;
+}
+.phoneProgress strong {
+  font-size: clamp(1.1rem, 5.3vw, 1.5rem);
+  font-weight: 560;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+.phoneProgress i {
+  width: 100%;
+  background: var(--line);
+  height: 4px;
+  border-radius: 8px;
+}
+.phoneProgress b {
+  display: block;
+  background: var(--accent);
+  border-radius: 8px;
+  height: 100%;
+}
+:root[data-mobile] .phoneFocus {
+  border-radius: 25px;
+  background: #f4f4f4;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 10px 12px 10px 17px;
+}
+:root[data-mobile] .phoneFocus button {
+  background: transparent;
+  border: 0;
+  color: #121212;
+  padding: 0;
+  min-height: 52px;
+  gap: 7px;
+}
+.phoneFocus .focusChoice {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+  flex: 1;
+}
+.phoneFree {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  padding: 12px 2px;
+  margin-top: 8px;
+  border: none;
+  border-top: 1px solid var(--line);
+  border-radius: 0;
+  background: transparent;
+  color: var(--muted);
+  font-size: 0.86rem;
+}
+.phoneFree b {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--txt);
+  font-weight: 560;
+}
+.phoneFree b svg {
+  width: 16px;
+}
+:root[data-mobile] .phoneFocus {
+  border: none;
+  box-shadow: none;
+}
+:root[data-mobile] .shell .planner > .inline {
+  gap: 4px;
+}
+:root[data-mobile] .shell .planner .weekstrip {
+  gap: 3px;
+}
+:root[data-mobile] .shell .planner .weekstrip button {
+  min-height: 54px;
+  border-radius: 20px;
+}
+:root[data-mobile] .shell .planner .weekstrip small {
+  font-size: 0.68rem;
+}
+:root[data-mobile] .shell .planner .weekstrip button[aria-pressed="true"] {
+  background: var(--txt);
+  color: var(--bg);
+}
+:root[data-mobile]
+  .shell
+  .planner
+  .weekstrip
+  button[aria-pressed="true"]
+  small {
+  color: var(--bg);
+}
+.phoneFocus .focusChoice span {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.93rem;
+}
+.phoneFocus .focusChoice small {
+  font: 500 0.69rem var(--label);
+  color: #444;
+  text-transform: uppercase;
+}
+.phoneStart strong {
+  font: 900 clamp(1.45rem, 7vw, 2.3rem) var(--display);
+}
+.phoneStart i {
+  display: grid;
+  place-items: center;
+  background: var(--accent);
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  color: white;
+}
+.phoneStart i svg {
+  width: 19px;
+}
+:root[data-mobile] .phoneTools {
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--line);
+}
+:root[data-mobile] .phoneTools button {
+  background: var(--txt);
+  color: var(--bg);
+}
+:root[data-mobile] .phoneNav {
+  flex-shrink: 0;
+}
+:root[data-mobile] .phoneNav button {
+  min-height: 50px;
+}
+:root[data-mobile] .overview .lower {
+  order: 3;
+}
+:root[data-mobile] .overview .context {
+  order: 4;
+}
+:root[data-mobile] .shell .body {
+  min-height: 0;
+}
+@media (max-width: 360px) {
+  .phoneProgress button {
+    padding: 12px 9px;
+  }
+  .phoneProgress span svg {
+    display: none;
+  }
+  :root[data-mobile] .phoneBrand {
+    font-size: 1.05rem;
+    padding: 0;
+  }
+}
+@media (max-height: 500px) and (orientation: landscape) {
+  :root[data-mobile] .shell .top {
+    height: 44px;
+    min-height: 44px;
+  }
+  :root[data-mobile] .shell .phoneNav {
+    padding: 4px;
+  }
+  :root[data-mobile] .phoneNav button {
+    display: flex;
+    min-height: 40px;
+    justify-content: center;
+    align-items: center;
+  }
+}
+
 :root[data-mobile] .shell {
   display: flex;
   flex-direction: column;

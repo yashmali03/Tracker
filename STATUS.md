@@ -1,4 +1,10 @@
-# ARK OS 0.7.0 · Windows and Android preview
+# ARK OS · Android 0.7.1 and Windows 0.7.0
+
+## Android update 0.7.1
+
+- A native FrameLayout reserves space for system bars, camera cutouts and the keyboard outside the WebView on Android 11 and newer. Earlier Android versions retain the system layout. Android Back handles open dialogs before leaving a page.
+- A shorter phone header, tappable daily metrics, compact focus controls and simplified schedule bring today's tasks closer to the top. Tap the clock to open Daily brief. More puts Settings and Customize first.
+- Same signing certificate, package and sync protocol as 0.7.0. Verified version code 701, signature and 26 APK assets. All 98 frontend tests passed. The browser preview with a simulated bridge covered five portrait widths, landscape, navigation, capture, pairing and exchange. Physical system bars, keyboard and upgrade behavior on the Nothing Phone (2) require device confirmation.
 
 ## Changes and verification in 0.7.0
 

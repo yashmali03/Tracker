@@ -40,6 +40,20 @@ bridge?.addEventListener("message", ({ data: { id, value, error } }) => {
     return;
   }
   if (id === -5) {
+    if (get().locked) return;
+    if (document.querySelector("[role=alertdialog]")) {
+      document.dispatchEvent(
+        new KeyboardEvent("keydown", { key: "Escape", bubbles: true }),
+      );
+      return;
+    }
+    const close = document.querySelector<HTMLButtonElement>(
+      '[role=dialog] [aria-label="Close"]',
+    );
+    if (close) {
+      close.click();
+      return;
+    }
     if (get().modal && !get().editing) set({ modal: "" });
     else if (!get().editing && get().page !== "Command Center")
       go("Command Center");
