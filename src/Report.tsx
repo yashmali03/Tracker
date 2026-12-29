@@ -32,13 +32,15 @@ import {
   hit,
   segments,
 } from "./model";
-import { useApp, edit } from "./store";
+import { useApp, edit, prefs, notify } from "./store";
 import { Panel, Tabs, List } from "./ui";
 export default function Report({ review }: { review: boolean }) {
   const { items, today, p } = useApp(),
     [metric, measure] = useState("Logged minutes"),
     [style, display] = useState("Bar"),
     [scope, limit] = useState(""),
+    [group, groupBy] = useState("Day"),
+    [chartName, rename] = useState(""),
     [period, choose] = useState("Last 7 days"),
     [a, from] = useState(plus(today, -6)),
     [b, to] = useState(today);
@@ -93,24 +95,49 @@ export default function Report({ review }: { review: boolean }) {
       return {
         day,
         minutes:
-          metric === "Tasks completed"
-            ? done.filter(
-                (t) =>
-                  (!scope || t.project === scope) &&
-                  date(new Date(t.done!)) === day,
-              ).length
-            : metric === "Scheduled minutes"
-              ? Math.round(booked)
-              : Math.round(
-                  sum(
-                    times.filter(
-                      (i) => i.day === day && (!scope || i.project === scope),
-                    ),
-                  ),
-                ),
+          metric === "Habit checks"
+            ? habits.filter((h) => due(h, day) && hit(h, day)).length
+            : metric === "Time entries"
+              ? times.filter(
+                  (i) => i.day === day && (!scope || i.project === scope),
+                ).length
+              : metric === "Tasks scheduled"
+                ? tasks.filter(
+                    (i) =>
+                      (i.scheduled || i.day) === day &&
+                      (!scope || i.project === scope),
+                  ).length
+                : metric === "Tasks completed"
+                  ? done.filter(
+                      (t) =>
+                        (!scope || t.project === scope) &&
+                        date(new Date(t.done!)) === day,
+                    ).length
+                  : metric === "Scheduled minutes"
+                    ? Math.round(booked)
+                    : Math.round(
+                        sum(
+                          times.filter(
+                            (i) =>
+                              i.day === day && (!scope || i.project === scope),
+                          ),
+                        ),
+                      ),
       };
     },
   );
+  const grouped = new Map<string, number>();
+  for (const point of data) {
+    const bucket =
+      group === "Month"
+        ? point.day.slice(0, 7)
+        : group === "Week"
+          ? date(startOfWeek(parseISO(point.day), { weekStartsOn: p.week }))
+          : point.day;
+    grouped.set(bucket, (grouped.get(bucket) || 0) + point.minutes);
+  }
+  const chartData = [...grouped].map(([day, minutes]) => ({ day, minutes }));
+  const saved = p.charts || [];
   const focus = times.filter((i) => i.category === "Focus");
   const values = {
     "Completed tasks": done.length,
@@ -299,14 +326,19 @@ export default function Report({ review }: { review: boolean }) {
                 limit("");
               }}
             >
-              {["Logged minutes", "Scheduled minutes", "Tasks completed"].map(
-                (s) => (
-                  <option key={s}>{s}</option>
-                ),
-              )}
+              {[
+                "Logged minutes",
+                "Scheduled minutes",
+                "Tasks completed",
+                "Tasks scheduled",
+                "Time entries",
+                "Habit checks",
+              ].map((s) => (
+                <option key={s}>{s}</option>
+              ))}
             </select>
           </label>
-          {metric !== "Scheduled minutes" && (
+          {!["Scheduled minutes", "Habit checks"].includes(metric) && (
             <label>
               Project
               <select value={scope} onChange={(e) => limit(e.target.value)}>
@@ -322,6 +354,14 @@ export default function Report({ review }: { review: boolean }) {
             </label>
           )}
           <label>
+            Group by
+            <select value={group} onChange={(e) => groupBy(e.target.value)}>
+              {["Day", "Week", "Month"].map((s) => (
+                <option key={s}>{s}</option>
+              ))}
+            </select>
+          </label>
+          <label>
             Chart
             <select value={style} onChange={(e) => display(e.target.value)}>
               {["Bar", "Line", "Area"].map((s) => (
@@ -330,13 +370,69 @@ export default function Report({ review }: { review: boolean }) {
             </select>
           </label>
         </div>
-        {data.some((d) => d.minutes) ? (
+        <details>
+          <summary>Saved charts · {saved.length}</summary>
+          <div className="actions">
+            <input
+              aria-label="Chart name"
+              className="grow"
+              value={chartName}
+              onChange={(e) => rename(e.target.value)}
+              placeholder="Name this chart"
+            />
+            <button
+              disabled={!chartName.trim()}
+              onClick={async () => {
+                const name = chartName.trim();
+                if (
+                  await prefs({
+                    charts: [
+                      ...saved.filter((c) => c.name !== name),
+                      { name, metric, group, scope, style },
+                    ],
+                  })
+                ) {
+                  rename("");
+                  notify("Chart saved");
+                }
+              }}
+            >
+              Save chart
+            </button>
+          </div>
+          {saved.map((c) => (
+            <div className="line" key={c.name}>
+              <button
+                className="link"
+                onClick={() => {
+                  if (c.scope && !all.some((i) => i.id === c.scope))
+                    return notify("This project is unavailable");
+                  measure(c.metric);
+                  groupBy(c.group);
+                  display(c.style);
+                  limit(c.scope);
+                  rename(c.name);
+                }}
+              >
+                {c.name}
+              </button>
+              <button
+                onClick={() =>
+                  prefs({ charts: saved.filter((s) => s.name !== c.name) })
+                }
+              >
+                Remove
+              </button>
+            </div>
+          ))}
+        </details>
+        {chartData.some((d) => d.minutes) ? (
           <ResponsiveContainer width="100%" height={220}>
-            <ComposedChart data={data}>
+            <ComposedChart data={chartData}>
               <XAxis
                 dataKey="day"
                 minTickGap={28}
-                tickFormatter={(v) => v.slice(5)}
+                tickFormatter={(v) => (v.length === 7 ? v : v.slice(5))}
                 stroke="var(--muted)"
               />
               <YAxis stroke="var(--muted)" />
@@ -372,7 +468,7 @@ export default function Report({ review }: { review: boolean }) {
                   <XAxis
                     dataKey="day"
                     minTickGap={28}
-                    tickFormatter={(v) => v.slice(5)}
+                    tickFormatter={(v) => (v.length === 7 ? v : v.slice(5))}
                     stroke="var(--muted)"
                   />
                   <YAxis stroke="var(--muted)" />

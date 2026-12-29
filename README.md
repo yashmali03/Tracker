@@ -1,8 +1,12 @@
-# ARK OS · Windows preview 0.4.0
+# ARK OS · Windows preview 0.5.0
 
 ARK OS is a local planner for Windows x64. This is a working preview with an incomplete feature set. See [implementation and test notes](STATUS.md) before using it for important records.
 
 [Download the latest Windows installer](https://github.com/yashmali03/Tracker/releases/latest/download/ARK-OS.msi) · [Release history](https://github.com/yashmali03/Tracker/releases)
+
+## Finding your tools
+
+The compact sidebar keeps pinned modules and everyday tools visible. Choose the grid icon or the ARK logo for the full directory. Expand the sidebar to pin another module. Ctrl K searches records and opens commands. Choose **More views** for additional tabs, including completed tasks, calendar timelines and CEO registers. On a task, Details includes the deadline, estimate, priority and project. Schedule holds the scheduled date and start time. Saved task views live in Filters.
 
 ## CEO Office
 
@@ -13,6 +17,8 @@ Use the briefcase in the sidebar or press Ctrl+K and choose Open CEO Office. The
 - Track stakeholders, initiatives, hiring stages and sales deals. Win probability weights open pipeline amounts for the reporting currency. A risk uses likelihood and impact from 1 to 5. The briefing flags a product of 15 or more.
 - Select **Save board brief** to create an editable dated review in Review Center. This includes executive records, assigned tasks, projects and goals, with current company net activity and weighted pipeline. Review the contents before sharing. Nothing is sent automatically.
 
+Under **CEO Office → More views → Delegation**, select Availability & workload. Choose a person with assigned tasks, set working days, available minutes and optional days off, then preview two weeks of changes. The preview reserves fixed work, respects project capacity and deadlines, and skips moving recurring work, reminders, timed tasks and dependency chains. Suggestions can move a task earlier. Only Apply dates changes the scheduled dates. Review the list of work that cannot fit.
+
 ## Budget
 
 Choose the wallet in the sidebar. Select Personal or Company, a month and a three-letter currency code. The existing personal Life Tracker ledger and Personal budget share transactions. The Company ledger stays separate. The currency selector filters records and does not convert amounts.
@@ -22,11 +28,17 @@ Choose the wallet in the sidebar. Select Personal or Company, a month and a thre
 3. Under Bills & savings, set the first due date and optional last due date of monthly bills. A due date beyond month end moves to the last day. Use Record payment once per bill per month. It posts an expense on the due date. Entering a separate manual transaction does not mark a bill paid. Include recurring costs in spending limits. Savings goals are tracked manually outside the ledger.
 4. Year & forecast shows the calendar year in the chosen currency. Select a month and adjust income and expense assumptions to model the closing balance. These controls do not save changes to the plan. The estimate assumes category limits are spent in full. All amounts use two decimal places.
 
+### Import and reconcile a statement
+
+Select the month, ledger and currency, then open **Transactions → Import statement**. Use a UTF-8 comma-separated file with Date, Description and Amount. Dates must be YYYY-MM-DD within the selected month. Use a dot for decimals, negative amounts for expenses and positive amounts for income. A Type column can also identify an Expense with a positive amount. Optional columns are Category, Account, Currency and Book. Import accepts up to 5,000 entries and 5 MB.
+
+Review the preview before posting. Matching compares date, description, type, amount, account, ledger and currency. Two identical payments in a file count as two purchases. Pay particular attention to slightly different names or dates for manually posted bills. Under Reconcile month enter the net change for all accounts in the selected ledger and currency, mark transactions Cleared, then save a dated snapshot. Saved reports preserve the original totals and entries even if the live ledger changes.
+
 These local planning tools have no bank sync, live collaboration, payroll processing or automated money movement.
 
 ## Start
 
-**Upgrading from an earlier release** — Save your work, make a manual backup and quit the earlier build, including its tray icon, before running the MSI. The app backs up schema 2 or 3 before migrating to schema 4. Version 0.3 already uses schema 4. Use 0.4 or later after saving new executive or budget records. Older builds cannot open the upgraded database.
+**Upgrading from an earlier release** — Save your work, make a manual backup and quit the earlier build, including its tray icon, before running the MSI. The app takes a safety copy of databases using schema 2, 3 or 4 before migrating to schema 5. Use 0.5 or later after upgrading. Older builds cannot open the upgraded database.
 
 **First login** — Enter your existing startup passphrase once if you used one. Choose and confirm four digits, including any leading zero. There is no default PIN or in-app reset for a forgotten PIN. Press Enter or the arrow to submit. The app asks on every launch, manual lock and local date change. Click the padlock in the toolbar to lock without closing. In Settings → Privacy & data, enter the current PIN and the new PIN twice to change it. Login history lists the first login time and successful unlock count for each day. Failed attempts do not count. Five consecutive wrong PINs trigger a 30-second delay that increases with additional failures.
 
@@ -64,13 +76,14 @@ Shortcuts are window-local unless you enable global capture. Windows and keyboar
 
 ## Storage and recovery
 
-Data is in `%LOCALAPPDATA%\ArkOS`. Use Settings → Privacy & data → Open data folder. The SQLite file, attachments, revisions, exported records and backups are unencrypted. The PIN locks the application. The separate access.sqlite file holds a salted PIN verifier, retry state and daily login history. Restoring a planner backup leaves this file unchanged. It does not protect files from a person or program using your Windows account. The verifier is separate from backups. Use a private Windows account and protect backup media.
+Data is in `%LOCALAPPDATA%\ArkOS`. Use Settings → Privacy & data → Open data folder. The SQLite file, attachments, revisions, exported records and ordinary backups are unencrypted. The PIN locks the application. The separate access.sqlite file holds a salted PIN verifier, retry state and daily login history. Restoring a planner backup leaves this file unchanged. It does not protect files from a person or program using your Windows account. The verifier is separate from backups. Use a private Windows account and protect backup media.
 
+- **Protected backup** in Settings → Privacy & data creates an encrypted .ark copy in Backups. Choose a separate 12–256 character password. Keep it somewhere safe. It cannot be recovered with your PIN. The protected copy supports databases up to 128 MiB. Copy the finished .ark file to separate media. To recover it on another PC, put it in that installation's Backups directory, reopen Settings and choose Restore from backups. Your local working database, temporary files and regular safety backups remain unencrypted. PIN settings and login history stay on this PC.
 - **Back up now** in Settings creates a verified SQLite snapshot including records, preferences, revisions, attachments and timer state. Keep a copy of the completed backup file elsewhere. Never copy an open ark.sqlite by itself.
 - After first initialization, opening an existing database creates one automatic backup per local day. Seven automatic copies rotate. Manual and pre-restore copies remain until explicitly removed from Backups. Check available disk space.
-- **Restore** in Settings validates the chosen snapshot, makes a safety snapshot, replaces the database and reloads the UI. For a different machine, put a trusted version 2, 3 or 4 ARK backup in its Backups directory and reopen Settings. Select a before-restore snapshot to undo a restore. Avoid overwriting existing backup filenames.
+- **Restore** in Settings validates the chosen snapshot, makes a safety snapshot, replaces the database and reloads the UI. For a different machine, put a trusted version 2, 3, 4 or 5 ARK backup in its Backups directory and reopen Settings. Select a before-restore snapshot to undo a restore. Avoid overwriting existing backup filenames.
 - Archive hides records from operational views. Restore individual records through Archive. Permanent deletion removes current data, revision history and attached files from the live database. Previous backups and exported files remain separate. SQLite deletion does not promise physical erasure.
-- JSON export includes all current records including archived records, templates and private entries. Import skips existing IDs. It excludes preferences, timers, revision history and binary attachments. Use SQLite backups for full recovery. Markdown and CSV are readable exports. ICS supports local and IANA-zone events, date exceptions, interval and count rules, and weekly day selection. Use only trusted import files. Imports are limited to 50 MB.
+- JSON export includes all current records including archived records, templates and private entries. Import skips existing IDs. It excludes preferences, timers, revision history and binary attachments. Use SQLite backups for full recovery. Markdown and CSV are readable exports. ICS supports local and IANA-zone events, date exceptions, interval and count rules, and weekly day selection. Calendar imports recognize embedded timezone definitions for otherwise unknown zones, additional timed starts and selected recurrence rules. Reimport offers to update events whose imported calendar fields changed. An accepted update can replace your local edits. There is no ongoing synchronization. Use only trusted import files. Imports are limited to 50 MB.
 
 ## Reminders
 

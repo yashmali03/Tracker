@@ -38,6 +38,41 @@ export default function BusinessEditor({ initial }: { initial: Item }) {
     change({ ...i, ...p });
   }
   const close = () => set({ editing: undefined });
+  if (plan && initial.type === "Reconciliation")
+    return (
+      <Modal title={initial.title} close={close}>
+        <p>{new Date(initial.created).toLocaleString()}</p>
+        <p style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>
+          {initial.body}
+        </p>
+        <div className="actions">
+          <button
+            onClick={async () => {
+              if (await write({ ...initial, archived: !initial.archived }))
+                close();
+            }}
+          >
+            {initial.archived ? "Restore" : "Archive"}
+          </button>
+          <button
+            onClick={async () => {
+              if (
+                (await ask(
+                  "Delete this snapshot?",
+                  "Ledger entries will remain.",
+                  "Delete snapshot",
+                  true,
+                )) &&
+                (await write({ kind: "delete", id: initial.id }))
+              )
+                close();
+            }}
+          >
+            Delete snapshot
+          </button>
+        </div>
+      </Modal>
+    );
   const leave = async () => {
     if (
       !dirty.current ||

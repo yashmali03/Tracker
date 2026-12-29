@@ -308,7 +308,7 @@ export function Planner() {
       {agenda.length ? (
         <>
           {agenda.slice(0, 4).map((i) => (
-            <Row key={i.id} i={i} />
+            <Row key={i.id + (i.at || "")} i={i} />
           ))}
           {agenda.length > 4 && (
             <button className="link" onClick={() => go("Calendar", day)}>

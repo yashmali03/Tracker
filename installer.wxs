@@ -1,5 +1,5 @@
 <Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
- <Package Name="ARK OS" Manufacturer="ARK OS" Version="0.4.0" UpgradeCode="2afdd536-9100-43b4-bcad-26e6f4e28742" Scope="perUser">
+ <Package Name="ARK OS" Manufacturer="ARK OS" Version="0.5.0" UpgradeCode="2afdd536-9100-43b4-bcad-26e6f4e28742" Scope="perUser">
   <MajorUpgrade DowngradeErrorMessage="A newer version of ARK OS is installed."/>
   <MediaTemplate EmbedCab="yes" CompressionLevel="medium"/>
   <StandardDirectory Id="LocalAppDataFolder"><Directory Id="ProgramsFolder" Name="Programs"><Directory Id="INSTALLFOLDER" Name="ARK OS"/></Directory></StandardDirectory>

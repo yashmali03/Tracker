@@ -223,11 +223,18 @@ export function Row({ i, detail }: { i: Item; detail?: string }) {
 export function List({ items, limit = 60 }: { items: Item[]; limit?: number }) {
   const [n, more] = useState(limit);
   if (items.length > 80)
-    return <LongList items={items} render={(i) => <Row i={i} key={i.id} />} />;
+    return (
+      <LongList
+        items={items}
+        render={(i) => (
+          <Row i={i} key={i.id + (i.kind === "Event" ? i.at || "" : "")} />
+        )}
+      />
+    );
   return (
     <>
       {items.slice(0, n).map((i) => (
-        <Row i={i} key={i.id} />
+        <Row i={i} key={i.id + (i.kind === "Event" ? i.at || "" : "")} />
       ))}
       {items.length > n && (
         <button onClick={() => more(n + limit)}>
@@ -349,13 +356,40 @@ export function Tabs({
   value: string;
   change: (s: string) => void;
 }) {
+  const [expanded, expand] = useState(false);
+  const primary =
+    values[0] === "Briefing"
+      ? ["Briefing", "Objective", "KPI", "Decision", "Meeting"]
+      : values.slice(0, 4);
+  const visible =
+    values.length <= 5 || expanded
+      ? values
+      : values.filter((v) => v === value || primary.includes(v));
+  if (!values.length) return null;
   return (
     <div className="tabs">
-      {values.map((v) => (
-        <button key={v} aria-pressed={v === value} onClick={() => change(v)}>
+      {visible.map((v) => (
+        <button
+          key={v}
+          aria-pressed={v === value}
+          onClick={() => {
+            change(v);
+            expand(false);
+          }}
+        >
           {v}
         </button>
       ))}
+      {values.length > 5 && (
+        <button
+          className="viewToggle"
+          aria-expanded={expanded}
+          onClick={() => expand(!expanded)}
+        >
+          {expanded ? "Fewer views" : "More views"}
+          <ChevronRight />
+        </button>
+      )}
     </div>
   );
 }

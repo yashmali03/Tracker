@@ -22,9 +22,9 @@ sealed class Store : IDisposable
     long Migrate()
     {
         using var version = Query("PRAGMA user_version"); var v = (long)version.ExecuteScalar()!;
-        if (v > 4) throw new InvalidDataException("Unsupported database version");
-        if (v is 2 or 3) Backup("before-upgrade");
-        for (long j = v + 1; j <= 4; j++)
+        if (v > 5) throw new InvalidDataException("Unsupported database version");
+        if (v is 2 or 3 or 4) Backup("before-upgrade");
+        for (long j = v + 1; j <= 5; j++)
         {
             using var input = typeof(Store).Assembly.GetManifestResourceStream($"Ark.{j:000}.sql")!;
             using var reader = new StreamReader(input);
@@ -45,12 +45,12 @@ sealed class Store : IDisposable
         using var cmd = Query(sql, args); using var r = cmd.ExecuteReader(); var list = new List<string>();
         while (r.Read()) list.Add(r.GetString(0)); return list.ToArray();
     }
-    string[] List() => Directory.GetFiles(folder, "*.sqlite").Select(x => Path.GetFileName(x)!).OrderDescending().ToArray();
+    string[] List() => Directory.GetFiles(folder, "*.sqlite").Concat(Directory.GetFiles(folder, "*.ark")).Select(x => Path.GetFileName(x)!).OrderDescending().ToArray();
     static void Verify(SqliteConnection c)
     {
         using var cmd = c.CreateCommand(); cmd.CommandText = "PRAGMA integrity_check";
         if ((string?)cmd.ExecuteScalar() != "ok") throw new InvalidDataException("Database integrity check failed.");
-        cmd.CommandText = "SELECT user_version FROM pragma_user_version WHERE user_version IN (2,3,4) AND NOT EXISTS(SELECT 1 FROM pragma_foreign_key_check) AND NOT EXISTS(SELECT 1 FROM records WHERE NOT json_valid(details))";
+        cmd.CommandText = "SELECT user_version FROM pragma_user_version WHERE user_version IN (2,3,4,5) AND NOT EXISTS(SELECT 1 FROM pragma_foreign_key_check) AND NOT EXISTS(SELECT 1 FROM records WHERE NOT json_valid(details))";
         if (cmd.ExecuteScalar() == null) throw new InvalidDataException("Incompatible or damaged backup.");
     }
     string Backup(string label)
@@ -148,8 +148,29 @@ sealed class Store : IDisposable
                 return words.Length == 0 ? Array.Empty<string>() : Rows("SELECT records.id FROM search JOIN records ON records.rowid=search.rowid WHERE search MATCH $p0 ORDER BY rank LIMIT 300", string.Join(" AND ", words));
             case "backup": return Backup("manual");
             case "list": return List();
+            case "protect":
+            case "restoreProtected":
+                {
+                    string password = data!["password"]!.GetValue<string>();
+                    var temp = Path.Combine(folder, Guid.NewGuid().ToString("N") + ".partial");
+                    try
+                    {
+                        if (op == "protect")
+                        {
+                            using (var snapshot = Open(temp)) { db.BackupDatabase(snapshot); Verify(snapshot); }
+                            var name = $"protected-{DateTime.Now:yyyyMMdd-HHmmss-fffffff}.ark";
+                            ProtectedCopy.Seal(temp, temp + ".sealed", password);
+                            File.Move(temp + ".sealed", Path.Combine(folder, name)); return name;
+                        }
+                        var nameToRestore = data["file"]!.GetValue<string>();
+                        if (!nameToRestore.EndsWith(".ark", StringComparison.Ordinal) || !List().Contains(nameToRestore)) throw new InvalidDataException("Unknown backup.");
+                        ProtectedCopy.Open(Path.Combine(folder, nameToRestore), temp, password);
+                        using var source = Open(temp, true); Verify(source); Backup("before-restore"); source.BackupDatabase(db); Migrate(); Verify(db); return true;
+                    }
+                    finally { File.Delete(temp); File.Delete(temp + ".sealed"); File.Delete(temp + "-shm"); File.Delete(temp + "-wal"); }
+                }
             case "restore":
-                var file = data!.GetValue<string>(); if (!List().Contains(file)) throw new InvalidDataException();
+                var file = data!.GetValue<string>(); if (!file.EndsWith(".sqlite", StringComparison.Ordinal) || !List().Contains(file)) throw new InvalidDataException();
                 using (var src = Open(Path.Combine(folder, file), true)) { Verify(src); Backup("before-restore"); src.BackupDatabase(db); Migrate(); Verify(db); }
                 return true;
             default: throw new InvalidOperationException("Unsupported operation");

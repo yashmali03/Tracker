@@ -35,6 +35,13 @@ static class Benchmark
                 sw.Restart(); var ids = (string[])db.Call("search", "planning 192");
                 File.AppendAllText(output, $"FTS query {ids.Length} hits: {sw.ElapsedMilliseconds} ms\n");
                 if (ids.Length == 0 || rows.Length != changes.Count) return 1;
+                var longNotes = new JsonArray();
+                for (int j = 0; j < 100; j++) longNotes.Add(new JsonObject { ["kind"] = "Note", ["id"] = "text" + j, ["title"] = "Long note " + j, ["body"] = new string('a', 65536), ["rich"] = new string('b', 65536) });
+                db.Call("save", longNotes);
+                sw.Restart();
+                var projected = (string[])db.Call("all", null);
+                File.AppendAllText(output, $"Read with 100 extra 64 KiB plain text notes: {sw.ElapsedMilliseconds} ms, projected characters: {projected.Sum(s => s.Length)}, working set: {Environment.WorkingSet / 1048576} MiB{Environment.NewLine}");
+                if (projected.Length != changes.Count + 100 || projected.Any(r => r.Contains(new string('b', 128)))) throw new Exception("Rich note was eagerly loaded");
             }
             Directory.Delete(path, true); return 0;
         }

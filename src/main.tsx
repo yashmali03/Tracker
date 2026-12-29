@@ -4,6 +4,7 @@ import { createRoot } from "react-dom/client";
 import { format, parseISO } from "date-fns";
 import {
   PanelsTopLeft,
+  LayoutGrid,
   BriefcaseBusiness,
   WalletCards,
   CalendarDays,
@@ -38,6 +39,7 @@ import "./style.css";
 import "./mint.css";
 import "./polish.css";
 import "./pin.css";
+import "./layout.css";
 import { Access, lock } from "./Startup";
 import { LockKeyhole } from "lucide-react";
 import { SearchHit } from "./SearchHit";
@@ -86,6 +88,41 @@ const nav = {
   Settings,
 };
 const pages = Object.keys(nav);
+const modules = [
+  ["Daily", ["Command Center", "Today", "Calendar", "Tasks", "Notes", "Focus"]],
+  [
+    "Planning",
+    [
+      "Projects",
+      "Goals",
+      "Habits",
+      "Journal",
+      "Knowledge Vault",
+      "Time Tracker",
+    ],
+  ],
+  [
+    "Management",
+    [
+      "CEO Office",
+      "Budget",
+      "Life Tracker",
+      "Analytics",
+      "Review Center",
+      "Archive",
+    ],
+  ],
+] as const;
+const shortcuts = [
+  "Command Center",
+  "Today",
+  "Calendar",
+  "Tasks",
+  "Notes",
+  "Projects",
+  "CEO Office",
+  "Budget",
+];
 export const types: Record<string, Kind> = {
   Calendar: "Event",
   Today: "Task",
@@ -160,16 +197,26 @@ function Palette() {
       close={() => set({ modal: "" })}
     >
       {modal === "modules" ? (
-        <div className="captureGrid">
-          {pages.map((name) => {
-            const I = nav[name as keyof typeof nav];
-            return (
-              <button key={name} onClick={() => go(name)}>
-                <I />
-                {name}
-              </button>
-            );
-          })}
+        <div className="moduleList">
+          {modules.map(([title, names]) => (
+            <section key={title}>
+              <h3>{title}</h3>
+              <div className="captureGrid">
+                {names.map((name) => {
+                  const I = nav[name];
+                  return (
+                    <button key={name} onClick={() => go(name)}>
+                      <I />
+                      {name}
+                    </button>
+                  );
+                })}
+              </div>
+            </section>
+          ))}
+          <button className="plain" onClick={() => go("Settings")}>
+            <Settings /> Settings
+          </button>
         </div>
       ) : modal === "capture" ? (
         <Capture />
@@ -314,22 +361,42 @@ function Shell() {
           </span>
         </button>
         <nav aria-label="Modules">
-          {[
-            p.pins,
-            pages.slice(0, 5),
-            pages.slice(5, 10),
-            pages.slice(10, -1),
-          ].map((group, j) => {
-            const links = group.filter((n) => j === 0 || !p.pins.includes(n));
-            return links.length ? (
-              <div key={j}>
-                <h4>{["Pinned", "Workspace", "Planning", "Insights"][j]}</h4>
-                {links.map(link)}
+          {compact ? (
+            <>
+              <div>
+                {Array.from(new Set([...p.pins, ...shortcuts, page]))
+                  .filter((name) => name in nav && name !== "Settings")
+                  .map(link)}
               </div>
-            ) : null;
-          })}
+              <div className="nav">
+                <button
+                  title="More modules"
+                  aria-label="More modules"
+                  onClick={() => set({ modal: "modules" })}
+                >
+                  <LayoutGrid />
+                  <span>More modules</span>
+                </button>
+              </div>
+            </>
+          ) : (
+            <>
+              {p.pins.length > 0 && (
+                <div>
+                  <h4>Pinned</h4>
+                  {p.pins.map(link)}
+                </div>
+              )}
+              {modules.map(([title, names]) => (
+                <div key={title}>
+                  <h4>{title}</h4>
+                  {names.filter((name) => !p.pins.includes(name)).map(link)}
+                </div>
+              ))}
+            </>
+          )}
         </nav>
-        {!p.pins.includes("Settings") && link("Settings")}
+        {(compact || !p.pins.includes("Settings")) && link("Settings")}
         <div
           className="local"
           title={desktop ? "Local SQLite" : "Browser development storage"}
@@ -366,7 +433,7 @@ function Shell() {
           </button>
           <button className="search" onClick={() => set({ modal: "search" })}>
             <Search />
-            <span>Search or run a command</span>
+            <span>Search ARK</span>
             <kbd>Ctrl K</kbd>
           </button>
           {desktop && (
@@ -375,13 +442,19 @@ function Shell() {
             </Icon>
           )}
           <WindowButton />
-          <Icon label="Focus mode" onClick={() => go("Focus")}>
-            <Scan className={timer ? "gold" : ""} />
-          </Icon>
+          {timer && (
+            <Icon label="Focus mode" onClick={() => go("Focus")}>
+              <Scan className="gold" />
+            </Icon>
+          )}
           <Icon label="Reminders" onClick={() => go("Reminders")}>
             <Bell />
           </Icon>
-          <button className="identity" onClick={() => go("Settings")}>
+          <button
+            className="identity"
+            aria-label="Workspace settings"
+            onClick={() => go("Settings")}
+          >
             <b>{(p.name || "Personal").slice(0, 1).toUpperCase()}</b>
             <span>
               {p.name || "Personal"}

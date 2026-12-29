@@ -1,3 +1,4 @@
+import { Capacity } from "./Capacity";
 import { useState } from "react";
 import {
   Plus,
@@ -245,27 +246,29 @@ export default function Office() {
                   : tab.toLowerCase())}
         </button>
       </div>
-      <div className="bizStats">
-        {[
-          [
-            "Open decisions",
-            open.filter((i) => i.type === "Decision").length,
-            "Decision",
-          ],
-          [
-            "High risks · 15+",
-            risks.filter((i) => score(i) >= 15).length,
-            "Risk",
-          ],
-          ["Delegated tasks", assigned.length, "Delegation"],
-          ["Weighted pipeline", money(weighted(deals), unit), "Deal"],
-        ].map(([name, n, to]) => (
-          <button key={name} onClick={() => switchTab(String(to))}>
-            <small>{name}</small>
-            <strong>{n}</strong>
-          </button>
-        ))}
-      </div>
+      {tab === "Briefing" && (
+        <div className="bizStats">
+          {[
+            [
+              "Open decisions",
+              open.filter((i) => i.type === "Decision").length,
+              "Decision",
+            ],
+            [
+              "High risks · 15+",
+              risks.filter((i) => score(i) >= 15).length,
+              "Risk",
+            ],
+            ["Delegated tasks", assigned.length, "Delegation"],
+            ["Weighted pipeline", money(weighted(deals), unit), "Deal"],
+          ].map(([name, n, to]) => (
+            <button key={name} onClick={() => switchTab(String(to))}>
+              <small>{name}</small>
+              <strong>{n}</strong>
+            </button>
+          ))}
+        </div>
+      )}
       <Tabs
         values={["Briefing", ...officeTypes, "Delegation"]}
         value={tab}
@@ -376,6 +379,7 @@ export default function Office() {
               probability. The register lists all currencies.
             </p>
           )}
+          {tab === "Delegation" && <Capacity />}
           {tab === "Delegation" && (
             <p>
               Set Assigned to on a task to include it here. Open a task to

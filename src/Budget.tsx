@@ -1,3 +1,4 @@
+import { Statement } from "./Statement";
 import { useState } from "react";
 import {
   ArrowDownLeft,
@@ -393,6 +394,13 @@ export default function Budget() {
             </button>
           }
         >
+          <Statement
+            key={month + book + unit}
+            month={month}
+            book={book}
+            unit={unit}
+            entries={entries}
+          />
           <input
             type="search"
             placeholder="Search by name, category, account or type"

@@ -6,6 +6,9 @@ release/
 *.log
 .tools/
 *.sqlite*
+*.ark
+*.partial
+*.sealed
 *.msi
 *.wixpdb
 

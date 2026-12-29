@@ -35,6 +35,35 @@ static class Checks
             {
                 if (!((string[])migrated.Call("document", "n")).Single().Contains("priorContent") || !((string[])migrated.Call("history", "n")).Single().Contains("priorDraft")) throw new Exception("Upgrade of earlier notes failed");
             }
+            var v4 = Directory.CreateDirectory(Path.Combine(path, "v4")).FullName;
+            using (var previousDb = new Microsoft.Data.Sqlite.SqliteConnection(new Microsoft.Data.Sqlite.SqliteConnectionStringBuilder { DataSource = Path.Combine(v4, "ark.sqlite"), Pooling = false }.ToString()))
+            {
+                previousDb.Open(); using var cmd = previousDb.CreateCommand();
+                foreach (var resource in new[] { "Ark.001.sql", "Ark.002.sql", "Ark.003.sql", "Ark.004.sql" })
+                {
+                    using var script = new StreamReader(typeof(Store).Assembly.GetManifestResourceStream(resource)!);
+                    cmd.CommandText = script.ReadToEnd(); cmd.ExecuteNonQuery();
+                }
+                cmd.CommandText = """
+             INSERT INTO records VALUES('n','Note','Old','','','{"id":"n","kind":"Note","title":"Old"}');
+             INSERT INTO documents VALUES('n','{"rich":"before"}');
+             INSERT INTO history(id,revision) VALUES('n','{"title":"v1"}'),('n','{"title":"v2"}');
+             """; cmd.ExecuteNonQuery();
+            }
+            using (var upgrade = new Store(v4))
+            {
+                var before = ((string[])upgrade.Call("list", null)).Single(f => f.StartsWith("before-upgrade"));
+                upgrade.Call("restore", before);
+                var revisions = (string[])upgrade.Call("history", "n");
+                if (revisions.Length != 2 || revisions.Any(r => !r.Contains("before"))) throw new Exception("Version 4 revision migration failed.");
+                for (int n = 0; n < 55; n++) upgrade.Call("save", new JsonArray(new JsonObject { ["id"] = "n", ["kind"] = "Note", ["title"] = "v" + n }));
+                if (((string[])upgrade.Call("history", "n")).Length != 50) throw new Exception("Revision retention failed");
+            }
+            using (var check = new Microsoft.Data.Sqlite.SqliteConnection(new Microsoft.Data.Sqlite.SqliteConnectionStringBuilder { DataSource = Path.Combine(v4, "ark.sqlite"), Pooling = false }.ToString()))
+            {
+                check.Open(); using var cmd = check.CreateCommand(); cmd.CommandText = "SELECT COUNT(*) FROM revision_content";
+                if ((long)cmd.ExecuteScalar()! != 1) throw new Exception("Duplicate historical content");
+            }
             using (var db = new Store(path))
             {
                 var prior = ((string[])db.Call("list", null)).Single(f => f.StartsWith("before-upgrade"));
@@ -53,6 +82,14 @@ static class Checks
                 db.Call("save", task); db.Call("save", task);
                 if (((string[])db.Call("all", null)).Length != 1) throw new Exception("Duplicate");
                 db.Attach("x", "one.txt", new byte[] { 1, 2 }); db.Call("save", JsonNode.Parse("""[{"kind":"Tracker","id":"m","title":"Reading","logs":{"2025-01-01":"3"},"readings":"{}"}]"""));
+                var secret = new JsonObject { ["password"] = "test-only archive passphrase" };
+                var sealedName = (string)db.Call("protect", secret);
+                secret["file"] = sealedName;
+                db.Call("save", JsonNode.Parse("""[{"id":"x","kind":"Task","title":"Modified"}]"""));
+                try { db.Call("restoreProtected", new JsonObject { ["file"] = sealedName, ["password"] = "incorrect test phrase" }); throw new Exception("Wrong backup password accepted"); } catch (InvalidDataException) { }
+                if (!((string[])db.Call("search", "Modified")).Any()) throw new Exception("Failed protected restore affected live data");
+                db.Call("restoreProtected", secret);
+                if (!((string[])db.Call("search", "Alpha")).Any() || db.Attachment("x", 1).data.Length != 2) throw new Exception("Protected restore failed");
                 var backup = (string)db.Call("backup", null);
                 db.Call("save", JsonNode.Parse("""[{"id":"x","kind":"Task","title":"Beta"}]"""));
                 if (((string[])db.Call("search", "Alpha")).Length != 0) throw new Exception("Stale search");

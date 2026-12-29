@@ -1,5 +1,6 @@
 import { ask } from "./Feedback";
 import { localZone } from "./model";
+import { fromZonedTime, formatInTimeZone } from "date-fns-tz";
 import ICAL from "ical.js";
 import { date, Item, kinds, make, now, uid } from "./model";
 import { get, write, notify } from "./store";
@@ -63,12 +64,17 @@ export function encode(type: string, items: Item[]) {
       ),
     ].join("\r\n");
   }
+  const exportedZones = new Set<string>();
   const cal = new ICAL.Component("vcalendar");
   cal.addPropertyWithValue("version", "2.0");
   cal.addPropertyWithValue("prodid", "-//ARK OS//Local//EN");
   for (const i of items.filter(
     (x) => x.kind === "Event" && x.day && !x.archived && !x.template,
   )) {
+    if (i.zoneData && i.zone && !exportedZones.has(i.zone)) {
+      cal.addSubcomponent(new ICAL.Component(ICAL.parse(i.zoneData)));
+      exportedZones.add(i.zone);
+    }
     const ev = new ICAL.Event();
     ev.uid = i.sourceUid || i.id;
     if (i.calendarData) {
@@ -118,7 +124,17 @@ export function encode(type: string, items: Item[]) {
       null,
     );
     end.adjust(i.at ? 0 : 1, 0, i.at ? i.minutes || 60 : 0, 0);
-    ev.endDate = end;
+    if (i.at && i.zone && !i.zoneData && !i.end) {
+      const instant = fromZonedTime(i.day + "T" + i.at + ":00", i.zone);
+      ev.endDate = ICAL.Time.fromString(
+        formatInTimeZone(
+          new Date(+instant + (i.minutes || 60) * 60000),
+          i.zone,
+          "yyyy-MM-dd'T'HH:mm:ss",
+        ),
+        null,
+      );
+    } else ev.endDate = end;
     if (i.repeat)
       ev.component.addPropertyWithValue(
         "rrule",
@@ -177,8 +193,12 @@ export function download(type: string, items: Item[]) {
 }
 export function decode(text: string, ics: boolean): Item[] {
   if (ics) {
-    const components = new ICAL.Component(ICAL.parse(text)).getAllSubcomponents(
-      "vevent",
+    const calendar = new ICAL.Component(ICAL.parse(text));
+    const components = calendar.getAllSubcomponents("vevent");
+    const definitions = new Map(
+      calendar
+        .getAllSubcomponents("vtimezone")
+        .map((z) => [String(z.getFirstPropertyValue("tzid")), z.toString()]),
     );
     const overrides = new Map<string, string[]>();
     for (const c of components) {
@@ -211,17 +231,25 @@ export function decode(text: string, ics: boolean): Item[] {
               )))
         )
           throw Error("Unsupported recurrence rule");
-        const extraDays = c
-          .getAllProperties("rdate")
-          .flatMap((p) =>
-            p.getValues().map((t) => {
-              if (String(t).slice(10) !== start.toString().slice(10))
-                throw Error(
-                  "Additional occurrences must use the series start time",
-                );
-              return String(t).slice(0, 10);
-            }),
+        const rdates = [
+          ...new Set(
+            c
+              .getAllProperties("rdate")
+              .flatMap((p) => p.getValues().map(String)),
+          ),
+        ];
+        if (
+          rdates.some(
+            (s) => s.includes("/") || s.includes("T") === start.isDate,
           )
+        )
+          throw Error("Additional dates must use the series date type");
+        const extraDays = rdates
+          .filter((s) => s.slice(10, 16) === start.toString().slice(10, 16))
+          .map((s) => s.slice(0, 10))
+          .join(",");
+        const extraStarts = rdates
+          .filter((s) => s.slice(10, 16) !== start.toString().slice(10, 16))
           .join(",");
         const override = c.hasProperty("recurrence-id")
           ? String(c.getFirstPropertyValue("recurrence-id"))
@@ -231,17 +259,31 @@ export function decode(text: string, ics: boolean): Item[] {
           c.getFirstProperty("dtstart")?.getParameter("tzid") ||
             (start.zone.tzid === "UTC" ? "UTC" : localZone),
         );
+        let zoneData: string | undefined;
         try {
           new Intl.DateTimeFormat("en", { timeZone: zone });
         } catch {
-          throw Error("Unknown zone " + zone);
+          zoneData = definitions.get(zone);
+          if (!zoneData) throw Error("Unknown zone " + zone);
         }
         const d = start.toString().slice(0, 10),
           day = d;
         const end = ev.endDate;
         const stamp = (t: ICAL.Time) =>
           Date.UTC(t.year, t.month - 1, t.day, t.hour, t.minute, t.second);
-        const span = (stamp(end) - stamp(start)) / 60000;
+        let span = (stamp(end) - stamp(start)) / 60000;
+        if (!start.isDate && !zoneData && c.hasProperty("dtend")) {
+          const endZone = String(
+            c.getFirstProperty("dtend")?.getParameter("tzid") ||
+              (end.zone.tzid === "UTC" ? "UTC" : zone),
+          );
+          span =
+            (+fromZonedTime(end.toString().slice(0, 19), endZone) -
+              +fromZonedTime(start.toString().slice(0, 19), zone)) /
+            60000;
+          if (!Number.isFinite(span) || span < 0)
+            throw Error("Invalid event ending or timezone");
+        }
         const endDay = new Date(stamp(end) - (start.isDate ? 86400000 : 0))
           .toISOString()
           .slice(0, 10);
@@ -255,6 +297,8 @@ export function decode(text: string, ics: boolean): Item[] {
           position,
           weekdays,
           extraDays,
+          extraStarts,
+          zoneData,
           calendarData: c.toString(),
           body: ev.description || "",
           location: ev.location || "",
@@ -338,7 +382,22 @@ export function decode(text: string, ics: boolean): Item[] {
       throw Error("Invalid interval");
     if (i.count && (!Number.isInteger(i.count) || i.count < 1))
       throw Error("Invalid event count");
-    if (i.zone) new Intl.DateTimeFormat("en", { timeZone: i.zone });
+    if (i.zoneData) {
+      const z = new ICAL.Component(ICAL.parse(i.zoneData));
+      if (z.name !== "vtimezone" || z.getFirstPropertyValue("tzid") !== i.zone)
+        throw Error("Invalid custom timezone");
+    } else if (i.zone) new Intl.DateTimeFormat("en", { timeZone: i.zone });
+    if (
+      i.extraStarts &&
+      i.extraStarts
+        .split(",")
+        .some(
+          (s: string) =>
+            !/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ?$/.test(s) ||
+            isNaN(+parseISO(s)),
+        )
+    )
+      throw Error("Invalid event occurrence");
     if (i.at && !/^([01]\d|2[0-3]):[0-5]\d$/.test(i.at))
       throw Error("Invalid time");
     if (i.readings) {
@@ -417,12 +476,42 @@ export async function readFile(f: File) {
       .map(key),
   );
   const ids = new Set(get().items.map((i) => i.id));
+  const existing = new Map(
+    get()
+      .items.filter((i) => i.kind === "Event" && i.sourceUid && !i.archived)
+      .map((i) => [key(i), i]),
+  );
+  const updated: Item[] = [];
   const fresh = rows.filter((i) => {
+    const prior = existing.get(key(i));
+    if (
+      f.name.toLowerCase().endsWith(".ics") &&
+      prior &&
+      i.calendarData !== prior.calendarData
+    ) {
+      updated.push({ ...prior, ...i, id: prior.id, created: prior.created });
+      existing.delete(key(i));
+    }
     if (ids.has(i.id) || (i.kind === "Event" && seen.has(key(i)))) return false;
     if (i.kind === "Event") seen.add(key(i));
     return true;
   });
-  if (!fresh.length) return notify("No new records");
+  if (
+    updated.length &&
+    (await ask(
+      "Update matching events?",
+      updated.length +
+        " events differ from the last imported calendar. Replace local schedule, title and description with the imported values? Cancel keeps your local edits.",
+      "Update events",
+    ))
+  ) {
+    if (!(await write(...updated))) return;
+    notify("Calendar updated");
+  }
+  if (!fresh.length) {
+    if (!updated.length) notify("No new records");
+    return;
+  }
   if (
     (await ask(
       "Import records?",

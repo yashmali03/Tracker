@@ -18,6 +18,11 @@ static class Smoke
         async Task Click(string label)
         {
             var js = $"Array.from(document.querySelectorAll('button')).find(b=>b.innerText.trim()==='{label}'||b.getAttribute('aria-label')==='{label}')";
+            if (await core.ExecuteScriptAsync("Boolean(" + js + ")") != "true")
+            {
+                if (new[] { "Habits", "Goals", "Journal", "Knowledge Vault", "Life Tracker", "Time Tracker", "Analytics", "Review Center", "Archive", "Focus" }.Contains(label)) await Click("More modules");
+                else if (new[] { "Completed", "Timeline", "Risk" }.Contains(label)) await Click("More views");
+            }
             await Wait(js); await core.ExecuteScriptAsync("(" + js + ").click()"); await Task.Delay(200);
         }
         async Task Title(string s)
@@ -69,6 +74,7 @@ static class Smoke
             using (var shot = File.Create("pin.png")) await core.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Png, shot);
             await Pin("2222", "Unlock"); await Wait("document.querySelector('.unlock [role=alert]')");
             await Pin("0731", "Unlock"); await Wait("!document.querySelector('.pinWall')");
+            await Wait("getComputedStyle(document.documentElement).getPropertyValue('--accent').trim()==='#c8fbf3' && document.querySelector('.landscape stop')?.getAttribute('stop-color')==='#9bdbdc'");
             await Click("Add task"); await Title("First task"); await Click("Save");
             await Wait("document.querySelector('.hero').innerText.includes('First task')");
             await Click("Complete"); await Wait("document.querySelector('.hero').innerText.includes('Set your focus')");
@@ -87,9 +93,18 @@ static class Smoke
             await core.ExecuteScriptAsync("window.dispatchEvent(new KeyboardEvent('keydown',{key:'k',ctrlKey:true}))");
             await Wait("document.querySelector('[aria-label=Search]')"); await Click("Close");
             await core.ExecuteScriptAsync("window.samples=[];window.frames=[];let mark=0;document.addEventListener('click',()=>{let t=performance.now();requestAnimationFrame(()=>requestAnimationFrame(()=>samples.push(performance.now()-t)))},true);function frame(t){if(mark)frames.push(t-mark);mark=t;if(frames.length<500)requestAnimationFrame(frame)}requestAnimationFrame(frame)");
-            foreach (var page in new[] { "Calendar", "Today", "Habits", "Goals", "Projects", "Journal", "Knowledge Vault", "Life Tracker", "Time Tracker", "Analytics", "Review Center", "Archive", "Settings" })
+            foreach (var page in new[] { "Calendar", "Today", "Habits", "Goals", "Projects", "Journal", "Knowledge Vault", "Life Tracker", "Time Tracker", "Analytics", "Review Center", "Archive", "CEO Office", "Budget", "Settings" })
             {
                 await Click(page); await Wait($"document.querySelector('h1')?.innerText==='{page}'");
+                await Task.Delay(150);
+                var width = await core.ExecuteScriptAsync("document.querySelector('main').scrollWidth-document.querySelector('main').clientWidth");
+                if (width != "0") throw new Exception("Unexpected overflow on " + page + " " + width);
+                if (page == "Analytics")
+                {
+                    await core.ExecuteScriptAsync("document.querySelector('[aria-label=\\\"Chart name\\\"]').closest('details').open=true");
+                    await core.ExecuteScriptAsync("(()=>{const el=document.querySelector('[aria-label=\\\"Chart name\\\"]');Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(el,'Weekly hours');el.dispatchEvent(new Event('input',{bubbles:true}))})()");
+                    await Click("Save chart"); await Wait("document.body.innerText.includes('Weekly hours')");
+                }
             }
             var timing = await core.ExecuteScriptAsync("({clicks:samples.length,meanTwoFramesMs:Math.round(samples.reduce((x,y)=>x+y,0)/samples.length),frameCount:frames.length,meanFrameMs:Math.round(frames.reduce((x,y)=>x+y,0)/frames.length)})");
             File.AppendAllText(log, "Navigation sample " + timing + Environment.NewLine);
@@ -99,7 +114,9 @@ static class Smoke
             await Wait("document.body.innerText.includes('3 unlocks')");
             await core.ExecuteScriptAsync("document.querySelectorAll('main input[type=password]').forEach((t,i)=>{Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(t,['0731','8064','8064'][i]);t.dispatchEvent(new Event('input',{bubbles:true}))})");
             await Click("Change PIN"); await Wait("document.body.innerText.includes('PIN changed')");
-            await Click("Back up now"); await Wait("document.body.innerText.includes('manual-')");
+            await Click("Back up now"); await Wait("document.querySelector('.snapshots')?.textContent.includes('manual-')");
+            await Click("Protected backup"); await Fill("Backup password", "temporary test phrase"); await Fill("Confirm backup password", "temporary test phrase"); await Click("Create backup"); await Wait("document.querySelector('.snapshots')?.textContent.includes('.ark')");
+            await Wait("!document.querySelector('[role=dialog]')");
             await Click("General");
             foreach (var scale in new[] { "150", "200", "100" })
             {

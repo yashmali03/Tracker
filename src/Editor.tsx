@@ -604,7 +604,7 @@ export default function Editor({ initial }: { initial: Item }) {
                     : "Date",
                 "date",
               )}
-              {is("Task") && field("scheduled", "Scheduled date", "date")}
+
               {is("Event", "Time") && field("at", "Start time", "time")}
               {is("Event", "Task", "Time") &&
                 field(
@@ -628,6 +628,7 @@ export default function Editor({ initial }: { initial: Item }) {
 
               {is("Task", "Project") &&
                 field("priority", "Priority", "", order)}
+              {is("Task") && link("project", "Project")}
             </div>
             {!rich && (
               <label>
@@ -647,7 +648,6 @@ export default function Editor({ initial }: { initial: Item }) {
                   "In progress",
                   "Waiting",
                 ])}
-                {link("project", "Project")}
                 {field("assignee", "Assigned to")}
               </div>
             )}
@@ -659,6 +659,7 @@ export default function Editor({ initial }: { initial: Item }) {
             className="stack"
           >
             <div className="fields">
+              {is("Task") && field("scheduled", "Scheduled date", "date")}
               {is("Task") && field("at", "Start time", "time")}
               {is("Task", "Project") && (
                 <>
@@ -680,12 +681,15 @@ export default function Editor({ initial }: { initial: Item }) {
                     Time zone
                     <select
                       value={i.zone || localZone}
-                      onChange={(e) => update({ zone: e.target.value })}
+                      onChange={(e) =>
+                        update({ zone: e.target.value, zoneData: undefined })
+                      }
                     >
                       {[
                         ...new Set([
                           localZone,
                           "UTC",
+                          i.zone || "UTC",
                           ...Intl.supportedValuesOf("timeZone"),
                         ]),
                       ].map((z) => (

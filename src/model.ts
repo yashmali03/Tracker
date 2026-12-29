@@ -1,3 +1,4 @@
+import ICAL from "ical.js";
 import { fromZonedTime, formatInTimeZone } from "date-fns-tz";
 import {
   addDays,
@@ -80,6 +81,8 @@ export type Item = {
   weekdays?: string;
   sourceUid?: string;
   extraDays?: string;
+  extraStarts?: string;
+  zoneData?: string;
   override?: string;
   calendarData?: string;
   scheduled?: string;
@@ -106,6 +109,14 @@ export type Session = {
 export type Pref = {
   rules?: import("./Rules").Rule[];
   theme: string;
+  charts?: {
+    name: string;
+    metric: string;
+    scope: string;
+    style: string;
+    group: string;
+  }[];
+  schedules?: { name: string; days: string; minutes: number; away: string }[];
   rail?: boolean;
   name?: string;
   limit?: number;
@@ -220,9 +231,32 @@ export function next(i: Item, n = 1) {
   );
 }
 export const localZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+const zones = new Map<string, ICAL.Timezone>();
+function instant(i: Item, src: string) {
+  const value = src + "T" + i.at + ":00";
+  if (i.zoneData) {
+    let zone = zones.get(i.zoneData);
+    if (!zone) {
+      const component = new ICAL.Component(ICAL.parse(i.zoneData));
+      if (
+        component.name !== "vtimezone" ||
+        component.getFirstPropertyValue("tzid") !== i.zone
+      )
+        throw Error("Invalid time zone definition");
+      zone = new ICAL.Timezone(component);
+      if (zones.size >= 32) zones.clear();
+      zones.set(i.zoneData, zone);
+    }
+    return new Date(
+      Date.parse(value + "Z") -
+        zone.utcOffset(ICAL.Time.fromString(value, null)) * 1000,
+    );
+  }
+  return fromZonedTime(value, i.zone || localZone);
+}
 export function eventTime(i: Item, sourceDay: string, zone = localZone) {
   if (!i.at || !i.zone || zone === i.zone) return { day: sourceDay, at: i.at };
-  const t = fromZonedTime(sourceDay + "T" + i.at + ":00", i.zone);
+  const t = instant(i, sourceDay);
   return {
     day: formatInTimeZone(t, zone, "yyyy-MM-dd"),
     at: formatInTimeZone(t, zone, "HH:mm"),
@@ -241,14 +275,61 @@ export function occurrence(i: Item, d: string, zone = localZone) {
   }
   return "";
 }
+const segmentCache = new WeakMap<Item, Map<string, Item[]>>();
 export function segments(i: Item, d: string): Item[] {
+  if (i.kind !== "Event") return [i];
+  let cache = segmentCache.get(i);
+  if (!cache) {
+    cache = new Map();
+    segmentCache.set(i, cache);
+  }
+  const hit = cache.get(d);
+  if (hit) return hit;
+  const result = baseSegments(i, d);
+  if (i.extraStarts) {
+    for (const wall of i.extraStarts.split(",")) {
+      const day = wall.slice(0, 10),
+        at = wall.slice(11, 16);
+      if (!at || at === i.at) continue;
+      result.push(
+        ...baseSegments(
+          {
+            ...i,
+            day,
+            at,
+            extraStarts: undefined,
+            repeat: undefined,
+            extraDays: undefined,
+            end: undefined,
+            skip: undefined,
+          },
+          d,
+        ),
+      );
+    }
+    result.sort((a, b) => (a.at || "").localeCompare(b.at || ""));
+  }
+  if (cache.size >= 64) cache.clear();
+  cache.set(d, result);
+  return result;
+}
+const dayLengths = new Map<string, number>();
+function dayMinutes(d: string) {
+  if (dayLengths.has(d)) return dayLengths.get(d)!;
+  const start = parseISO(d),
+    length = (addDays(start, 1).getTime() - start.getTime()) / 60000;
+  if (dayLengths.size > 730) dayLengths.clear();
+  dayLengths.set(d, length);
+  return length;
+}
+function baseSegments(i: Item, d: string): Item[] {
   if (i.kind !== "Event") return [i];
   if (!i.at) return occurrence(i, d) ? [i] : [];
   const length = i.minutes || 60;
   const rows: Item[] = [];
   const [hour, minute] = i.at.split(":").map(Number);
   const foreign = i.zone && i.zone !== localZone;
-  if (!foreign && hour * 60 + minute + length <= 1440)
+  if (!foreign && hour * 60 + minute + length <= 1440 && dayMinutes(d) === 1440)
     return anchored(i, d) ? [{ ...i, day: d }] : [];
   const single = !i.repeat && !i.extraDays && !i.end;
   if (single && i.day) {
@@ -270,10 +351,7 @@ export function segments(i: Item, d: string): Item[] {
     const day = offset ? plus(d, -offset) : d,
       src = single ? i.day : occurrence(i, day);
     if (!src || (single && !anchored(i, src))) continue;
-    const from = fromZonedTime(
-      src + "T" + i.at + ":00",
-      i.zone || localZone,
-    ).getTime();
+    const from = instant(i, src).getTime();
     const a = Math.max(from, start),
       b = Math.min(from + length * 60000, end);
     if (b > a)

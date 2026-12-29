@@ -57,32 +57,36 @@ export function TaskTools({
         </button>
       }
     >
-      <div className="actions">
-        <select
-          aria-label="Priority filter"
-          value={p}
-          onChange={(e) => priority(e.target.value)}
-        >
-          <option value="">Any priority</option>
-          {order.map((s) => (
-            <option key={s}>{s}</option>
-          ))}
-        </select>
-        <select
-          aria-label="Project filter"
-          value={project}
-          onChange={(e) => select(e.target.value)}
-        >
-          <option value="">Any project</option>
-          {projects.map((i) => (
-            <option key={i.id} value={i.id}>
-              {i.title}
-            </option>
-          ))}
-        </select>
-      </div>
       <details>
-        <summary>Saved filters ({views.length})</summary>
+        <summary>
+          Filters{p || project ? " · Active" : ""}
+          {views.length ? " · " + views.length + " saved" : ""}
+        </summary>
+        <div className="actions">
+          <select
+            aria-label="Priority filter"
+            value={p}
+            onChange={(e) => priority(e.target.value)}
+          >
+            <option value="">Any priority</option>
+            {order.map((s) => (
+              <option key={s}>{s}</option>
+            ))}
+          </select>
+          <select
+            aria-label="Project filter"
+            value={project}
+            onChange={(e) => select(e.target.value)}
+          >
+            <option value="">Any project</option>
+            {projects.map((i) => (
+              <option key={i.id} value={i.id}>
+                {i.title}
+              </option>
+            ))}
+          </select>
+        </div>
+
         <div className="actions">
           <input
             className="grow"

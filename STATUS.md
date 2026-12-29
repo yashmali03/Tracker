@@ -1,6 +1,15 @@
-# ARK OS 0.4.0 · Windows preview
+# ARK OS 0.5.0 · Windows preview
 
 The Windows build opens full screen and now requires a four-digit PIN. Save a manual backup in your existing app and quit it completely before upgrading. Never open the migrated database with an older build. This release has outstanding validation and feature gaps, detailed below.
+
+## Changes in 0.5.0
+
+- Preserved the original theme colors, selected accent, PIN screen and mountain artwork. The compact sidebar shows core tools, pins and the current module. The directory groups the remaining tools by purpose. More views expands long lists of tabs. Task filters, backup history and chart settings have less visual clutter. Main changes are in main.tsx, ui.tsx, layout.css, TaskTools.tsx, Editor.tsx, Settings.tsx and Office.tsx.
+- Store.cs and migration 005.sql separate repeated rich revision content from history references. Previous databases receive a pre-upgrade snapshot. ProtectedCopy.cs and ProtectedBackup.tsx add optional password-protected planner copies. Live and ordinary backups remain unencrypted. Crossing the 128 MiB protected-copy limit requires an ordinary backup and separate storage protection.
+- Statement.tsx and Budget.tsx import monthly CSV statements, preview unmatched entries and retain reconciliation snapshots. Matching is based on transaction fields. Different wording or posting dates may create apparent duplicates that require manual review.
+- Capacity.tsx provides working days, daily budgets, dates off and a two-week preview for an assignee. Applying proposed dates updates tasks in a single batch. It uses a deadline-first heuristic that reserves fixed work and checks daily project capacity. It does not model hourly availability or optimize a whole team simultaneously.
+- Calendar handling in model.ts and transfer.ts adds multiple start times, embedded custom zones when Intl cannot resolve a zone, elapsed durations over DST changes, cached projections and optional updates on reimport. Complex recurring exceptions, time ambiguity, arbitrary recurrence sets, and full RFC compatibility remain open.
+- Rules.tsx and Report.tsx add more field comparisons, six activity measures, chart grouping by day, week and month, and saved chart definitions. These are local, structured settings.
 
 ## What's new in 0.4.0
 
@@ -28,25 +37,25 @@ The Windows build opens full screen and now requires a four-digit PIN. Save a ma
 - Charcoal and mint surfaces, locally bundled Manrope, new sizing, a compact rail, live clock, one-click timer, measured daily progress, weekly scheduling and named layouts replace the previous dashboard. The mountain scene is a local SVG. No sample activity is included.
 - Version 3 moves per-date tracking values to SQLite tracking rows. Additional note and subtask relationships use indexed links. The old schema is backed up and upgraded automatically.
 - Native checks construct a schema 2 database, migrate it, restore a schema 2 backup, then verify current backups, attachment recovery, double restore, failed-batch rollback, index updates, duplicate writes, startup lock and database reopen. Tests use disposable data.
-- Checks.cs also migrates a schema 3 note and its earlier revision, tests metadata-only saves and verifies deletion. Remaining work includes a non-Windows host, further revision normalization and profiling very large plain-text datasets. Text and tracker data still load into memory. This build uses .NET 10 and WebView2, not Tauri.
+- Checks.cs also migrates a schema 3 note and its earlier revision, tests metadata-only saves and verifies deletion. Remaining work includes a non-Windows host, full normalization of record metadata and further profiling at larger scales. Text and tracker data still load into memory. This build uses .NET 10 and WebView2, not Tauri.
 
 ## Phase 2 · Tasks, schedule and capture
 
 - Changed model.ts, transfer.ts, ui.tsx, Editor.tsx, TaskTools.tsx, Capture.tsx, LongList.tsx, Timeline.tsx and Workspace.tsx. Added distinct scheduled dates, nested parent links, task splitting, stored filters, overdue warnings, daily limit prompts, opt-in rollover, title highlights, fast capture, virtual scrolling and accessible paging.
 - Timed events retain IANA zones and display local starts. Date exceptions, count limits and weekly weekday sets augment recurrence. Basic ICS round trips cover TZID, EXDATE, BYDAY, COUNT and all-day dates. Calendar smoke checks cover creation and timeline navigation.
-- Imports retain UIDs, same-time RDATE, date-level detached overrides, selected monthly BYSETPOS patterns, alarms and X-properties. Reimport skips matching event identities. Alarms are retained for interchange. Use ARK reminders for live alerts. Full RFC 5545 support, arbitrary custom VTIMEZONE rules, same-day multiple start times, exact daylight-saving transitions and high-volume series performance remain open. External calendar edits do not synchronize. Test against your calendar provider before relying on round trips.
+- Imports retain UIDs, same-time RDATE, date-level detached overrides, selected monthly BYSETPOS patterns, alarms and X-properties. Reimport skips matching event identities. Alarms are retained for interchange. Use ARK reminders for live alerts. Full RFC 5545 support, all timezone edge cases and sustained high-volume series testing remain open. Calendar updates are manual. Test against your calendar provider before relying on round trips.
 
 ## Phase 3 · Planning and execution
 
 - Changed planning.ts, Focus.tsx, Desktop.tsx, Settings.tsx, Report.tsx and Workspace.tsx. Added goal totals from tasks, habit check-ins, milestones and minutes, project workload over seven days, habit grace rules, opt-in idle pause and day-boundary splits for newly recorded sessions. Break completion can trigger a generic alert.
 - Automated coverage includes paused segments, local midnight, habit rest days and grace, goal exclusions, rollovers, linked projects, and a desktop stopwatch session saved to Time Tracker.
-- Session splitting relies on the system clock. Previous-version timers lack pause histories. Automatic goal completion is intentionally separate from tracking progress. The workload chart is an estimate from recorded task effort. Project capacity is a daily minute budget. Assignees are local labels, with no shared accounts, individual work calendars or automatic resource leveling. Earlier completion and timer state cannot always be reconstructed.
+- Session splitting relies on the system clock. Previous-version timers lack pause histories. Automatic goal completion is intentionally separate from tracking progress. The workload chart is an estimate from recorded task effort. Project capacity is a daily minute budget. Assignees remain local labels. No shared accounts or automatic background scheduling are provided. Earlier completion and timer state cannot always be reconstructed.
 
 ## Phase 4 · Notes and personal tracking
 
 - Changed Editor.tsx, Folders.tsx, LinkField.tsx, Ledger.tsx, planning.ts, model.ts, Workspace.tsx and transfer.ts. Added local inline images, editable tables, Markdown insertion and export, slash-separated notebook folders with bulk moves, multiple related notes, journal prompts, multiple readings per date and a personal income/expense ledger. Currency totals remain separate. INR is the initial editable currency.
 - Tests cover malformed nested content, bad tracker structures, signed ledger values, multiple readings, missing versus zero, autosave and reload, table insertion, journal prompts, habit check-in and navigation to the ledger.
-- Markdown support uses Tiptap's conversion rules and does not guarantee lossless HTML, extensions or third-party embeds. Folder paths are derived from notes. The ledger supports manual reconciliation for one month and currency. Statement imports, bank connectivity and historical reconciliation snapshots are unavailable. The PIN is an application lock. Files and backups are unencrypted.
+- Markdown support uses Tiptap's conversion rules and does not guarantee lossless HTML, extensions or third-party embeds. Folder paths are derived from notes. The ledger supports manual reconciliation for one month and currency. Use Budget for statement imports and historic reconciliation snapshots. Bank connectivity is unavailable. The PIN is an application lock. Working files and ordinary backups are unencrypted.
 
 ## Phase 5 · Insights and automation
 
@@ -57,13 +66,19 @@ The Windows build opens full screen and now requires a four-digit PIN. Save a ma
 ## Phase 6 · Validation and delivery
 
 - Files include tests/core.test.tsx, tests/upgrade.test.tsx, host/Smoke.cs, Benchmark.cs, Checks.cs, installer.wxs, build.ps1, verify-package.ps1, README.md and ARCHITECTURE.md.
-- The frontend suite passed 57 tests across five files including tests/release.test.tsx and tests/feedback.test.tsx with TZ set to America/New_York. TypeScript and production bundling passed. Vite reports a size warning for the lazily loaded writing editor.
+- The frontend suite passed 68 tests across six files including tests/release.test.tsx and tests/feedback.test.tsx with TZ set to America/New_York. TypeScript and production bundling passed. Vite reports size warnings for the main bundle and the lazily loaded writing editor.
 - The desktop test checks the native full-screen bounds, visible exit control, F11 and Escape handling, 1366 × 768, 1720 × 960 and 880 × 640 test windows, text scaling at 100%, 150% and 200%, theme persistence, quick capture, command palette, calendar, writing, tasks, sessions, tracker, journal, backup and navigation. Key events are dispatched by the test harness. Text scaling checks measure horizontal overflow on Command Center, not every view or Windows DPI combination.
 - The benchmark uses 10,000 tasks, 5,000 notes, 2,000 events, 500 projects and 25 habits with three years of daily values. See the release checks below. Database measurements exclude UI layout, startup and rendering.
 - tests/durability.mjs opens the real migrations in a disposable SQLite database, interrupts a WAL writer with pending changes and checks integrity, the search index and rollback. This passed. It does not simulate physical power loss. Automated axe checks cover the editor tab and checklist fixture with color contrast excluded. The desktop test includes a blocked external fetch through the document policy. A full traffic audit of the runtime is outstanding.
 - Remaining production checks include clean-machine offline install, real upgrade and uninstall, WebView2 provisioning on bare Windows images, manual screen-reader and high-DPI testing, tray behavior and shortcut conflicts, sustained performance and trusted signing. No trusted code-signing certificate was available. The installer was not run over the current installation.
 
-### Release checks
+### Release checks · 0.5.0
+
+- All 68 frontend tests, the TypeScript and Vite build, interrupted SQLite write recovery, native checks and WebView2 smoke tests passed. Coverage includes schema upgrades, protected backup recovery, incorrect passwords, PIN access, in-app dialogs, navigation across 15 pages and dashboard layout at 100%, 150% and 200% zoom.
+- One local benchmark inserted 17,525 synthetic records in 9,006 ms, read them in 109 ms and returned 34 full-text matches in 30 ms. With another 100 notes of 64 KiB each, the read took 97 ms and the working set was 192 MiB.
+- Verified MSI version 0.5.0 and compared all 508 extracted files against the release build. Clean-machine installation, upgrade and removal still require testing.
+
+### Previous release checks · 0.4.0
 
 All three native checks returned exit code 0 against release/app/Ark.exe version 0.4.0. PIN checks covered invalid lengths, leading zeros, failed attempts, retry delay, duplicate enrollment, current-PIN verification, PIN change, local year rollover, restart and single-row daily accounting. The WebView test also changed the PIN in Settings and used the new value after reloading.
 

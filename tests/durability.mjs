@@ -12,7 +12,7 @@ if (process.argv[2] === "writer") {
   db.exec(
     "PRAGMA journal_mode=WAL; PRAGMA synchronous=FULL; PRAGMA cache_size=8;",
   );
-  for (const v of ["001", "002", "003", "004"])
+  for (const v of ["001", "002", "003", "004", "005"])
     db.exec(
       readFileSync(new URL("../host/" + v + ".sql", import.meta.url), "utf8"),
     );

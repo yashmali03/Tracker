@@ -100,6 +100,7 @@ static class Program
                     };
                     core.Navigate(url); if (smoke) await Smoke.Run(core, form);
                 }
+                catch (WebView2RuntimeNotFoundException ex) { if (smoke) File.WriteAllText("smoke.log", ex.ToString()); else ArkNotice.Show("WebView2 is required", "Install the Microsoft Edge WebView2 Runtime for Windows x64, then reopen ARK OS. For an offline PC use the Evergreen Standalone installer."); form.Close(); }
                 catch (Exception ex) { if (smoke) File.WriteAllText("smoke.log", ex.ToString()); else ArkNotice.Show("Couldn’t start ARK OS", ex.Message); form.Close(); }
             };
             form.FormClosing += async (_, e) =>

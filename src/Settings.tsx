@@ -13,9 +13,11 @@ import {
 import { defaults, Item, order, Pref } from "./model";
 import { Tabs, Panel } from "./ui";
 import { Rules } from "./Rules";
+import { ProtectedBackup } from "./ProtectedBackup";
 import { Startup } from "./Startup";
 import { download, readFile } from "./transfer";
 export default function Settings() {
+  const [protectedFile, protect] = useState<string>();
   const [tab, choose] = useState("General");
   const { p, items } = useApp(),
     [files, list] = useState<string[]>([]);
@@ -226,7 +228,7 @@ export default function Settings() {
                 {desktop
                   ? "SQLite in %LOCALAPPDATA%\\ArkOS"
                   : "Browser preview only"}
-                . Data, revisions, exports and backups are unencrypted. Use a
+                . Live data, exports and ordinary backups are unencrypted. Use a
                 private Windows account.
               </p>
               <div className="actions">
@@ -251,7 +253,7 @@ export default function Settings() {
                 ))}
               </div>
               <label>
-                Import ARK JSON or basic ICS
+                Import ARK JSON or ICS
                 <input
                   type="file"
                   accept=".json,.ics"
@@ -280,35 +282,51 @@ export default function Settings() {
                     >
                       Back up now
                     </button>
+                    <button onClick={() => protect("")}>
+                      Protected backup
+                    </button>
+                    {protectedFile !== undefined && (
+                      <ProtectedBackup
+                        file={protectedFile}
+                        close={() => protect(undefined)}
+                        refresh={refresh}
+                      />
+                    )}
                   </div>
                   <p>
                     Restore replaces the current database after making a safety
                     backup.
                   </p>
-                  {files.map((f) => (
-                    <div className="line" key={f}>
-                      {f}
-                      <button
-                        onClick={async () => {
-                          if (
-                            await ask(
-                              "Restore backup?",
-                              "Replace all current records and settings from " +
-                                f +
-                                "? A safety backup will be created first.",
-                              "Restore backup",
-                              true,
-                            )
-                          )
-                            call("restore", f)
-                              .then(() => location.reload())
-                              .catch(fail);
-                        }}
-                      >
-                        Restore
-                      </button>
+                  <details>
+                    <summary>Restore from backups · {files.length}</summary>
+                    <div className="snapshots">
+                      {files.map((f) => (
+                        <div className="line" key={f}>
+                          {f}
+                          <button
+                            onClick={async () => {
+                              if (f.endsWith(".ark")) return protect(f);
+                              if (
+                                await ask(
+                                  "Restore backup?",
+                                  "Replace all current records and settings from " +
+                                    f +
+                                    "? A safety backup will be created first.",
+                                  "Restore backup",
+                                  true,
+                                )
+                              )
+                                call("restore", f)
+                                  .then(() => location.reload())
+                                  .catch(fail);
+                            }}
+                          >
+                            Restore
+                          </button>
+                        </div>
+                      ))}
                     </div>
-                  ))}
+                  </details>
                 </>
               )}
             </div>

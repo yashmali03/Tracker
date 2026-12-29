@@ -5,19 +5,32 @@ import { useApp, prefs, write, notify } from "./store";
 import { Panel } from "./ui";
 export type Rule = {
   id: string;
-  field: "title" | "tags" | "category";
+  field: "title" | "tags" | "category" | "assignee" | "body";
+  operator?: "contains" | "equals" | "starts with" | "excludes";
   match: string;
   action: "priority" | "status" | "project" | "assignee";
   value: string;
   enabled: boolean;
 };
+function matchesRule(i: Item, rule: Rule) {
+  const value = (i[rule.field] || "").trim().toLowerCase(),
+    term = rule.match.trim().toLowerCase();
+  switch (rule.operator) {
+    case "equals":
+      return value === term;
+    case "starts with":
+      return value.startsWith(term);
+    case "excludes":
+      return !value.includes(term);
+    default:
+      return value.includes(term);
+  }
+}
 export function applyRules(i: Item, rules: Rule[]) {
   if (i.kind !== "Task" || i.done || !active(i)) return i;
   return rules.reduce(
     (r, rule) =>
-      rule.enabled &&
-      rule.match.trim() &&
-      r[rule.field]?.toLowerCase().includes(rule.match.toLowerCase())
+      rule.enabled && rule.match.trim() && matchesRule(r, rule)
         ? { ...r, [rule.action]: rule.value }
         : r,
     i,
@@ -27,6 +40,7 @@ export function Rules() {
   const { items, p } = useApp(),
     list = p.rules || [];
   const [field, filter] = useState<Rule["field"]>("title"),
+    [operator, compare] = useState<Rule["operator"]>("contains"),
     [action, choose] = useState<Rule["action"]>("priority"),
     [match, type] = useState(""),
     [value, pick] = useState("");
@@ -56,6 +70,7 @@ export function Rules() {
                   {
                     field,
                     match: match.trim(),
+                    operator,
                     action,
                     value,
                     id: uid(),
@@ -75,6 +90,17 @@ export function Rules() {
             <option>title</option>
             <option>tags</option>
             <option>category</option>
+            <option>body</option>
+            <option>assignee</option>
+          </select>
+          <select
+            value={operator}
+            aria-label="Match condition"
+            onChange={(e) => compare(e.target.value as Rule["operator"])}
+          >
+            {["contains", "equals", "starts with", "excludes"].map((op) => (
+              <option key={op}>{op}</option>
+            ))}
           </select>
           <input
             className="grow"
@@ -135,7 +161,8 @@ export function Rules() {
                   })
                 }
               />
-              {r.field} contains “{r.match}” → {r.action} · {label(r.value)}
+              {r.field} {r.operator || "contains"} “{r.match}” → {r.action} ·{" "}
+              {label(r.value)}
             </label>
             <button
               disabled={!r.enabled}
