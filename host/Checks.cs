@@ -7,6 +7,17 @@ static class Checks
         try
         {
             Directory.CreateDirectory(path); AccessChecks.Run(path);
+            var testFolder=Path.Combine(path,"localcopy");
+            using(var first=new Store(testFolder)) first.Call("save",JsonNode.Parse("""[{"id":"auto","kind":"Task","title":"AutoTest"}]"""));
+            using(var second=new Store(testFolder)){
+                var win=((string[])second.Call("list",null)).Single(f=>f.EndsWith(".winbak"));
+                second.Call("verifyWindows",win);
+                second.Attach("auto","test.md","sample attachment data"u8.ToArray());
+                if(((string[])second.Call("fileSearch","Attachment")).Single()!="auto")throw new Exception("Attachment search failed");
+                second.Call("save",JsonNode.Parse("""[{"id":"auto","kind":"delete"}]"""));
+                second.Call("restoreWindows",win);
+                if(((string[])second.Call("search","AutoTest")).Length!=1)throw new Exception("Windows snapshot failed");
+            }
             using (var old = new Microsoft.Data.Sqlite.SqliteConnection(new Microsoft.Data.Sqlite.SqliteConnectionStringBuilder { DataSource = Path.Combine(path, "ark.sqlite"), Pooling = false }.ToString()))
             {
                 old.Open(); using var cmd = old.CreateCommand();

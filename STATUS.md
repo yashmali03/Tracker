@@ -1,4 +1,21 @@
-# ARK OS 0.5.0 · Windows preview
+# ARK OS 0.6.0 · Windows preview
+
+## Changes in 0.6.0
+
+- Seven directory groups, customizable launch page and daily priorities. Daily brief combines meetings, calendar gaps, commitments, ledger totals, low-energy and vacation modes. Rewind uses local dates and prepares daily through annual review drafts. Ask ARK uses keyword routes, record search and deterministic summaries. The graph shows up to eight neighbors at once. Life and knowledge templates reuse the existing editors.
+- CEO Office adds people, appraisals, vendor and opportunity registers, bottlenecks, outcomes, team target ratios, recurring meetings and linked follow-ups. Founder dependency uses unassigned high-priority work as a proxy. Local assignment records do not notify recipients.
+- Outlook adds manual balance and liability tracking, investment cost comparisons, funds, recurring obligations, purchase and runway scenarios, 13-week cash projections and account/client/department net activity. It excludes regular monthly bills, future ledger items and currency conversions from the projection. Use the register only once per commitment.
+- In-app Ctrl+Space, weekday and time parsing, recurring checklist reset, editable daily scratchpad, focus sampling by opt-in session, sampled context switches, saved versus estimated time, plain-text attachment search and a recycle bin. Bin review dates are configurable. Permanent deletion requires a separate action.
+- Windows account protection for daily launch snapshots up to 128 MiB, backup verification, optional idle lock and previous PIN lockout. Larger daily copies, manual SQLite backups, safety snapshots and the live database remain unencrypted. Temporary SQLite files are briefly written during backup and restore. The database remains at schema 5.
+
+## Open roadmap work
+
+- Live database and attachment encryption, a private-record vault with key recovery, Windows Hello, signed builds, a validated update path and isolated installation, upgrade and uninstall tests. The current PIN and Windows-bound backups have different scopes. Keep a portable copy.
+- Offline model inference and voice transcription, general conversational retrieval, broad document indexing, universal undo, full workspace session restoration, automatic review scheduling, complete drag-to-calendar support and full calendar interoperability.
+- Fully automated investment histories, loan amortization and statement cycles, accounting-grade financial reports, configurable company health weighting, advanced dependency analysis, automated meeting preparation and deeper employee, health and travel workflows. Life presets are starting templates. The activity map uses original event dates, current records and scheduled executive dates, not a permanent audit history.
+- Accessibility and physical high-DPI validation, sustained app-name sampling and shortcut conflict testing, long-running performance, and the remaining platform limitations below.
+
+## Earlier release · 0.5.0
 
 The Windows build opens full screen and now requires a four-digit PIN. Save a manual backup in your existing app and quit it completely before upgrading. Never open the migrated database with an older build. This release has outstanding validation and feature gaps, detailed below.
 
@@ -72,7 +89,14 @@ The Windows build opens full screen and now requires a four-digit PIN. Save a ma
 - tests/durability.mjs opens the real migrations in a disposable SQLite database, interrupts a WAL writer with pending changes and checks integrity, the search index and rollback. This passed. It does not simulate physical power loss. Automated axe checks cover the editor tab and checklist fixture with color contrast excluded. The desktop test includes a blocked external fetch through the document policy. A full traffic audit of the runtime is outstanding.
 - Remaining production checks include clean-machine offline install, real upgrade and uninstall, WebView2 provisioning on bare Windows images, manual screen-reader and high-DPI testing, tray behavior and shortcut conflicts, sustained performance and trusted signing. No trusted code-signing certificate was available. The installer was not run over the current installation.
 
-### Release checks · 0.5.0
+### Release checks · 0.6.0
+
+- All 84 frontend tests passed across seven suites, including 16 new cases for forecasts, ledger separation, recurring tasks and meetings, prioritization, time parsing, activity history and connections. TypeScript, Vite, interrupted SQLite write recovery, native storage tests and desktop smoke tests passed. Vite reports large bundles for the main application and editor.
+- Tested Windows-bound backup creation, verification and restoration with disposable data, plus plain-text attachment lookup. WebView2 covered Daily brief, Ask ARK, Rewind, templates, Connections, Outlook asset creation and recovery from the recycle bin alongside existing workflows. The dashboard had zero horizontal overflow at 100%, 150% and 200% zoom.
+- One synthetic local run inserted 17,525 records in 6,583 ms, read them in 78 ms and returned 34 full-text results in 20 ms. With 100 additional 64 KiB notes, the read took 58 ms and the working set was 193 MiB. These are sample results.
+- Checked the per-user MSI version and verified SHA-256 matches for all 511 extracted files against the release build. This did not install the MSI over an existing workspace.
+
+### Previous release checks · 0.5.0
 
 - All 68 frontend tests, the TypeScript and Vite build, interrupted SQLite write recovery, native checks and WebView2 smoke tests passed. Coverage includes schema upgrades, protected backup recovery, incorrect passwords, PIN access, in-app dialogs, navigation across 15 pages and dashboard layout at 100%, 150% and 200% zoom.
 - One local benchmark inserted 17,525 synthetic records in 9,006 ms, read them in 109 ms and returned 34 full-text matches in 30 ms. With another 100 notes of 64 KiB each, the read took 97 ms and the working set was 192 MiB.

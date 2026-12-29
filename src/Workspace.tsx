@@ -114,7 +114,7 @@ export default function Workspace() {
   let list = items
     .filter((i) =>
       archive
-        ? i.archived
+        ? i.archived && !i.trashed
         : !i.archived &&
           !!i.template === (view === "Templates") &&
           i.kind === kind,
@@ -346,6 +346,50 @@ export default function Workspace() {
   }
   return (
     <div className="stack">
+      {archive && (
+        <Panel title="Recycle bin">
+          <p>
+            Open an item to delete permanently. Items older than{" "}
+            {p.retention || 30} days are marked for review and kept until you
+            decide.
+          </p>
+          <label>
+            Review after (days)
+            <input
+              type="number"
+              min={1}
+              max={3650}
+              defaultValue={p.retention || 30}
+              onBlur={(e) => {
+                if (e.target.value && e.target.validity.valid)
+                  prefs({ retention: +e.target.value });
+              }}
+            />
+          </label>
+          {items
+            .filter((i) => i.trashed && i.archived)
+            .map((i) => (
+              <div className="line" key={i.id}>
+                <button onClick={() => edit(i)}>
+                  {i.title} · {i.trashed}{" "}
+                  {i.trashed! <= plus(today, -(p.retention || 30))
+                    ? " · Review"
+                    : ""}
+                </button>
+                <button
+                  onClick={async () => {
+                    if (
+                      await write({ ...i, archived: false, trashed: undefined })
+                    )
+                      notify("Restored");
+                  }}
+                >
+                  Restore
+                </button>
+              </div>
+            ))}
+        </Panel>
+      )}
       {!todayPage && (
         <div className="actions">
           <input

@@ -361,8 +361,9 @@ export function Tabs({
     values[0] === "Briefing"
       ? ["Briefing", "Objective", "KPI", "Decision", "Meeting"]
       : values.slice(0, 4);
+  const max = values[0] === "Overview" && values.includes("Outlook") ? 6 : 5;
   const visible =
-    values.length <= 5 || expanded
+    values.length <= max || expanded
       ? values
       : values.filter((v) => v === value || primary.includes(v));
   if (!values.length) return null;
@@ -380,7 +381,7 @@ export function Tabs({
           {v}
         </button>
       ))}
-      {values.length > 5 && (
+      {values.length > max && (
         <button
           className="viewToggle"
           aria-expanded={expanded}

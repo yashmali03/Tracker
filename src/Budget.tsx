@@ -18,6 +18,7 @@ import { ask } from "./Feedback";
 import { download } from "./transfer";
 import "./business.css";
 
+import { Outlook } from "./Outlook";
 export default function Budget() {
   const { items, today, busy, budgetContext } = useApp();
   const [month, select] = useState(today.slice(0, 7)),
@@ -268,6 +269,7 @@ export default function Budget() {
       <Tabs
         values={[
           "Overview",
+          "Outlook",
           "Monthly plan",
           "Transactions",
           "Bills & savings",
@@ -276,6 +278,18 @@ export default function Budget() {
         value={tab}
         change={choose}
       />
+      {tab === "Outlook" && (
+        <Outlook
+          key={book + unit}
+          book={book}
+          unit={unit}
+          add={(type) => {
+            if (!/^[A-Z]{3}$/.test(unit))
+              return notify("Enter a three-letter currency code");
+            edit({ ...make("Budget", today), book, unit, type });
+          }}
+        />
+      )}
       {tab === "Overview" && (
         <div className="bizGrid">
           <Panel

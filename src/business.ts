@@ -1,11 +1,13 @@
 import { addMonths, endOfMonth, format, parseISO } from "date-fns";
 import { active, date, Item, make } from "./model";
+import { holdings } from "./holdings";
 export const budgetTypes = [
   "Expense limit",
   "Income plan",
   "Opening balance",
   "Monthly bill",
   "Savings goal",
+  ...holdings,
 ];
 export const stages: Record<string, string[]> = {
   Objective: ["On track", "At risk", "Blocked", "Achieved"],
@@ -16,6 +18,11 @@ export const stages: Record<string, string[]> = {
   Deal: ["Lead", "Qualified", "Proposal", "Negotiation", "Won", "Lost"],
   Stakeholder: ["Active", "Follow up", "Inactive"],
   Initiative: ["Discovery", "In progress", "Blocked", "Delivered"],
+  Employee: ["Active", "On leave", "Inactive"],
+  Appraisal: ["Planned", "In progress", "Closed"],
+  Opportunity: ["Exploring", "Evaluating", "Won", "Lost"],
+  Bottleneck: ["Open", "Blocked", "Resolved"],
+  Vendor: ["Active", "Inactive"],
   Hiring: ["Open", "Interview", "Offer", "Hired", "Closed"],
 };
 export const officeTypes = Object.keys(stages);

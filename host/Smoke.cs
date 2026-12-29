@@ -20,7 +20,7 @@ static class Smoke
             var js = $"Array.from(document.querySelectorAll('button')).find(b=>b.innerText.trim()==='{label}'||b.getAttribute('aria-label')==='{label}')";
             if (await core.ExecuteScriptAsync("Boolean(" + js + ")") != "true")
             {
-                if (new[] { "Habits", "Goals", "Journal", "Knowledge Vault", "Life Tracker", "Time Tracker", "Analytics", "Review Center", "Archive", "Focus" }.Contains(label)) await Click("More modules");
+                if (new[] { "Projects","Today","Calendar","Daily brief","Habits", "Goals", "Journal", "Knowledge Vault", "Life Tracker", "Time Tracker", "Analytics", "Review Center", "Archive", "Focus" }.Contains(label)) await Click("More modules");
                 else if (new[] { "Completed", "Timeline", "Risk" }.Contains(label)) await Click("More views");
             }
             await Wait(js); await core.ExecuteScriptAsync("(" + js + ").click()"); await Task.Delay(200);
@@ -93,13 +93,21 @@ static class Smoke
             await core.ExecuteScriptAsync("window.dispatchEvent(new KeyboardEvent('keydown',{key:'k',ctrlKey:true}))");
             await Wait("document.querySelector('[aria-label=Search]')"); await Click("Close");
             await core.ExecuteScriptAsync("window.samples=[];window.frames=[];let mark=0;document.addEventListener('click',()=>{let t=performance.now();requestAnimationFrame(()=>requestAnimationFrame(()=>samples.push(performance.now()-t)))},true);function frame(t){if(mark)frames.push(t-mark);mark=t;if(frames.length<500)requestAnimationFrame(frame)}requestAnimationFrame(frame)");
-            foreach (var page in new[] { "Calendar", "Today", "Habits", "Goals", "Projects", "Journal", "Knowledge Vault", "Life Tracker", "Time Tracker", "Analytics", "Review Center", "Archive", "CEO Office", "Budget", "Settings" })
+            foreach (var page in new[] { "Daily brief","Calendar", "Today", "Habits", "Goals", "Projects", "Journal", "Knowledge Vault", "Life Tracker", "Time Tracker", "Analytics", "Review Center", "Archive", "CEO Office", "Budget", "Settings" })
             {
-                await Click(page); await Wait($"document.querySelector('h1')?.innerText==='{page}'");
+                if(page=="Today"){await Click("More modules"); await core.ExecuteScriptAsync("Array.from(document.querySelectorAll('.moduleList button')).find(b=>b.innerText.trim()==='Today').click()");} else await Click(page); await Wait($"document.querySelector('h1')?.innerText==='{page}'");
                 await Task.Delay(150);
                 var width = await core.ExecuteScriptAsync("document.querySelector('main').scrollWidth-document.querySelector('main').clientWidth");
                 if (width != "0") throw new Exception("Unexpected overflow on " + page + " " + width);
-                if (page == "Analytics")
+                if (page == "Daily brief") {
+ await Wait("document.querySelector('.rhythm')");
+ using(var brief=File.Create("brief.png")) await core.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Png,brief);
+ await Click("Ask ARK"); await Click("Waiting on"); await Wait("document.body.innerText.includes('Waiting on others')");
+ await Click("Rewind"); await Wait("document.querySelectorAll('.reel button').length>=365");
+ await Click("Library"); await Wait("document.body.innerText.includes('Sleep')");
+ await Click("Connections"); await Wait("document.body.innerText.includes('Explore records')");
+ }
+ if (page == "Analytics")
                 {
                     await core.ExecuteScriptAsync("document.querySelector('[aria-label=\\\"Chart name\\\"]').closest('details').open=true");
                     await core.ExecuteScriptAsync("(()=>{const el=document.querySelector('[aria-label=\\\"Chart name\\\"]');Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(el,'Weekly hours');el.dispatchEvent(new Event('input',{bubbles:true}))})()");
@@ -148,7 +156,7 @@ static class Smoke
             await Click("Tasks"); await Click("Completed");
             await Wait("Array.from(document.querySelectorAll('button.name')).some(b=>b.innerText.includes('First task'))");
             await core.ExecuteScriptAsync("Array.from(document.querySelectorAll('button.name')).find(b=>b.innerText.includes('First task')).click()");
-            await Click("Delete permanently");
+            await Click("Move to bin");
             await Wait("document.querySelector('[role=alertdialog]') && document.activeElement.innerText==='Cancel'");
             using (var shot = File.Create("confirm.png")) await core.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Png, shot);
             await Click("Cancel");
@@ -156,18 +164,20 @@ static class Smoke
             await Title("Keep this draft"); window.Close();
             await Wait("document.querySelector('[role=alertdialog]')?.innerText.includes('Discard and quit')");
             await Click("Cancel"); await Wait("document.querySelector('[aria-label=Title]').value==='Keep this draft'");
-            await Click("Delete permanently");
+            await Click("Move to bin");
             await Wait("document.querySelector('[role=alertdialog] .primary')");
             await core.ExecuteScriptAsync("document.querySelector('[role=alertdialog] .primary').click()");
-            await Wait("document.querySelector('.arkToast')?.innerText.includes('Task deleted') && !document.querySelector('[role=dialog]')");
+            await Wait("document.querySelector('.arkToast')?.innerText.includes('Task moved to bin') && !document.querySelector('[role=dialog]')");
             await Click("Dismiss message"); await Wait("!document.querySelector('.arkToast')");
+ await Click("Archive"); await Wait("document.body.innerText.includes('Recycle bin') && document.body.innerText.includes('Keep this draft')");
+ await Click("Restore");await Wait("document.querySelector('.arkToast')?.innerText.includes('Restored')");
             await Click("CEO Office"); await Click("New objective"); await Title("Expand distribution");
             await Fill("Current result", "6"); await Fill("Target", "10"); await Fill("Owner", "Operations"); await Click("Save");
             await Wait("document.querySelector('main').innerText.includes('Expand distribution')");
             await Click("Risk"); await Click("New risk"); await Title("Supplier delays"); await Fill("Likelihood (1–5)", "4"); await Fill("Impact (1–5)", "5"); await Click("Save");
             await Wait("document.body.innerText.includes('20 / 25')");
             await Click("Briefing"); await Task.Delay(2800); using (var shot = File.Create("office.png")) await core.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Png, shot);
-            await Click("Budget"); await Click("Company"); await Click("Set limit"); await Title("Operations"); await Fill("Amount", "25000"); await Click("Save");
+            await Click("Budget"); await Click("Company"); await Click("Outlook"); await Click("Add record"); await Title("Reserve asset"); await Fill("Amount","145"); await Click("Save"); await Wait("document.body.innerText.includes('Reserve asset')"); await Click("Overview"); await Click("Set limit"); await Title("Operations"); await Fill("Amount", "25000"); await Click("Save");
             await Wait("document.querySelector('main').innerText.includes('Operations')");
             await Click("Add expense"); await Title("Supplies"); await Fill("Amount", "1250"); await Fill("Category", "Operations"); await Click("Save");
             await Wait("document.querySelector('main').innerText.includes('5% used')");

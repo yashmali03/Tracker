@@ -117,6 +117,9 @@ export async function init() {
       p: { ...defaults, ...rows.find((x) => x.id === "prefs")?.value },
       timer: rows.find((x) => x.id === "timer")?.value,
       ready: true,
+      ...(rows.find((x) => x.id === "prefs")?.value?.briefHome
+        ? { page: "Daily brief" }
+        : {}),
     });
   } catch (e) {
     fail(e);
@@ -133,6 +136,11 @@ export const go = (page: string, day = date()) =>
 let opening = 0;
 export function edit(editing: Item) {
   const token = ++opening;
+  if (
+    get().items.some((i) => i.id === editing.id) &&
+    get().p.lastRecord !== editing.id
+  )
+    void prefs({ lastRecord: editing.id });
   const before = get();
   if (
     desktop &&
@@ -249,6 +257,8 @@ export async function complete(i: Item) {
       day,
       scheduled: "",
       remind: "",
+      dismissed: "",
+      check: i.check?.replace(/^\[x\] /gm, ""),
       done: "",
       created: now(),
     });

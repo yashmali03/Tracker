@@ -3,7 +3,7 @@ import { WindowButton } from "./Desktop";
 import { useMemo, useEffect, useState } from "react";
 import { Play, Pause, Check, ArrowLeft } from "lucide-react";
 import { active, elapsed, make, Session, rank, date, Item } from "./model";
-import { complete, go, prefs, timer, useApp, get } from "./store";
+import { desktop, complete, go, prefs, timer, useApp, get } from "./store";
 import { Bar, Tabs } from "./ui";
 export default function Focus() {
   const { items, p, busy, timer: s } = useApp();
@@ -20,10 +20,11 @@ export default function Focus() {
     [mode, choose] = useState(s?.mode || "Focus"),
     [minutes, duration] = useState(p.minutes),
     [t, tick] = useState(Date.now());
+  const [track, opt] = useState(false);
   const row = tasks.find((i) => i.id === task);
   const span = s ? s.duration : mode === "Stopwatch" ? 0 : minutes * 60000;
   const used = s ? elapsed(s, t) : 0,
-    seconds = Math.ceil((span ? span - used : used) / 1000);
+    seconds = Math.max(0, Math.ceil((span ? span - used : used) / 1000));
   const ended = !!span && used >= span;
   useEffect(() => {
     if (!s?.start || ended) return;
@@ -46,6 +47,7 @@ export default function Focus() {
             project: row?.project,
             notes: "",
             interruptions: 0,
+            trackApps: track,
           },
     );
   }
@@ -90,6 +92,16 @@ export default function Focus() {
                 </option>
               ))}
             </select>
+            {desktop && (
+              <label className="inline">
+                <input
+                  type="checkbox"
+                  checked={track}
+                  onChange={(e) => opt(e.target.checked)}
+                />{" "}
+                Log active app names every 15 seconds for this session only
+              </label>
+            )}
             {mode !== "Stopwatch" && (
               <label>
                 Minutes
@@ -104,7 +116,27 @@ export default function Focus() {
             )}
           </>
         ) : (
-          <h1>{s.title}</h1>
+          <>
+            <h1>{s.title}</h1>
+            {s.trackApps && (
+              <div className="actions">
+                <span>{s.switches || 0} sampled switches</span>
+                <button
+                  onClick={() =>
+                    timer({
+                      ...s,
+                      trackApps: false,
+                      lastApp: undefined,
+                      appSamples: undefined,
+                      switches: undefined,
+                    })
+                  }
+                >
+                  Stop & clear app log
+                </button>
+              </div>
+            )}
+          </>
         )}
         <div className="clock">
           {String(Math.floor(seconds / 60)).padStart(2, "0")}:

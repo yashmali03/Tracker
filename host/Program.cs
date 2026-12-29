@@ -85,6 +85,7 @@ static class Program
                             }
                             else if (op == "logins") value = access.History();
                             else if (op == "hotkey") value = form.Hotkey(msg["data"]!.GetValue<string>());
+                            else if (op == "activeApp") value = ArkWindow.ActiveApp();
                             else if (op == "idle") value = ArkWindow.IdleSeconds();
                             else if (op == "background") { form.BackgroundReminders = msg["data"]!.GetValue<bool>(); tray.Visible = form.BackgroundReminders; value = true; }
                             else if (op == "quitApproved")

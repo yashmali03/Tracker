@@ -66,8 +66,10 @@ const BusinessEditor = lazy(() => import("./BusinessEditor"));
 const Editor = lazy(() => import("./Editor"));
 const Workspace = lazy(() => import("./Workspace"));
 const Focus = lazy(() => import("./Focus"));
+const Daily = lazy(() => import("./Daily"));
 const nav = {
   "Command Center": PanelsTopLeft,
+  "Daily brief": Sun,
   Calendar: CalendarDays,
   Today: Sun,
   Tasks: SquareCheckBig,
@@ -89,39 +91,22 @@ const nav = {
 };
 const pages = Object.keys(nav);
 const modules = [
-  ["Daily", ["Command Center", "Today", "Calendar", "Tasks", "Notes", "Focus"]],
-  [
-    "Planning",
-    [
-      "Projects",
-      "Goals",
-      "Habits",
-      "Journal",
-      "Knowledge Vault",
-      "Time Tracker",
-    ],
-  ],
-  [
-    "Management",
-    [
-      "CEO Office",
-      "Budget",
-      "Life Tracker",
-      "Analytics",
-      "Review Center",
-      "Archive",
-    ],
-  ],
+  ["Home", ["Command Center", "Daily brief", "Analytics", "Review Center"]],
+  ["Plan", ["Today", "Calendar", "Tasks", "Projects", "Goals"]],
+  ["Focus", ["Focus", "Time Tracker"]],
+  ["Office", ["CEO Office"]],
+  ["Money", ["Budget"]],
+  ["Life", ["Life Tracker", "Habits", "Journal"]],
+  ["Vault", ["Notes", "Knowledge Vault", "Archive"]],
 ] as const;
 const shortcuts = [
   "Command Center",
-  "Today",
-  "Calendar",
   "Tasks",
-  "Notes",
-  "Projects",
+  "Focus",
   "CEO Office",
   "Budget",
+  "Life Tracker",
+  "Notes",
 ];
 export const types: Record<string, Kind> = {
   Calendar: "Event",
@@ -141,20 +126,27 @@ function Palette() {
   const { items, p, modal } = useApp(),
     [q, query] = useState(""),
     [filter, change] = useState(""),
+    [files, include] = useState(false),
     [ids, match] = useState<string[]>([]);
   useEffect(() => {
     let live = true;
     match([]);
-    if (q && desktop)
-      call<string[]>("search", q)
-        .then((a) => {
-          if (live) match(a);
-        })
-        .catch(fail);
+    const timeout = setTimeout(
+      () => {
+        if (q && desktop)
+          call<string[]>(files ? "fileSearch" : "search", q)
+            .then((a) => {
+              if (live) match(a);
+            })
+            .catch(fail);
+      },
+      files ? 300 : 0,
+    );
     return () => {
+      clearTimeout(timeout);
       live = false;
     };
-  }, [q]);
+  }, [q, files]);
   const lower = q.trim().toLowerCase();
   const commands: [string, () => void][] = [
     ...kinds.map((k) => ["Create " + k, () => add(k)] as [string, () => void]),
@@ -175,9 +167,10 @@ function Palette() {
         active(i) &&
         (!filter || filter === i.kind) &&
         (matchIds.has(i.id) ||
-          [i.title, i.tags, i.body, i.category].some((t) =>
-            t?.toLowerCase().includes(lower),
-          )),
+          (!files &&
+            [i.title, i.tags, i.body, i.category].some((t) =>
+              t?.toLowerCase().includes(lower),
+            ))),
     )
     .slice(0, q || filter ? 80 : 5);
   function open(i: Item) {
@@ -268,6 +261,17 @@ function Palette() {
               </Icon>
             )}
           </div>
+          {desktop && (
+            <label className="inline">
+              <input
+                type="checkbox"
+                checked={files}
+                onChange={(e) => include(e.target.checked)}
+              />
+              Search file names and TXT, MD, CSV contents up to 1 MiB · 3+
+              characters
+            </label>
+          )}
           {!q && (
             <div className="actions">
               {[...new Set([...(p.saved || []), ...(p.recent || [])])].map(
@@ -286,7 +290,8 @@ function Palette() {
                 <SearchHit item={i} q={q} />
               </button>
             ))}
-            {!filter &&
+            {!files &&
+              !filter &&
               commands
                 .filter(([s]) => s.toLowerCase().includes(lower))
                 .map(([s, f]) => (
@@ -471,6 +476,10 @@ function Shell() {
               <div className="actions">
                 {dash ? (
                   <>
+                    <button onClick={() => go("Daily brief")}>
+                      <Sun />
+                      Daily brief
+                    </button>
                     <button onClick={() => set({ modal: "layout" })}>
                       <SlidersHorizontal />
                       Customize
@@ -499,7 +508,13 @@ function Shell() {
                 ) : null}
               </div>
             </div>
-            {dash ? <Dashboard /> : <Workspace />}
+            {dash ? (
+              <Dashboard />
+            ) : page === "Daily brief" ? (
+              <Daily />
+            ) : (
+              <Workspace />
+            )}
           </div>
         </main>
       </div>
@@ -513,6 +528,13 @@ function App() {
     init();
     const interval = setInterval(() => {
       if (get().today !== date()) set({ today: date() });
+      const limit = get().p.autoLock;
+      if (desktop && limit && !get().locked)
+        call<number>("idle")
+          .then((seconds) => {
+            if (seconds >= limit * 60 && !get().locked) return lock();
+          })
+          .catch(fail);
     }, 30000);
     function keys(e: KeyboardEvent) {
       if (get().locked || document.querySelector("[role=alertdialog]")) return;
@@ -521,7 +543,7 @@ function App() {
         e.preventDefault();
         set({ modal: "search" });
       }
-      if (e.shiftKey && e.code === get().p.capture) {
+      if (e.code === "Space" || (e.shiftKey && e.code === get().p.capture)) {
         e.preventDefault();
         set({ modal: "capture" });
       }

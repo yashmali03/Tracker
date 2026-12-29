@@ -7,6 +7,7 @@ release/
 .tools/
 *.sqlite*
 *.ark
+*.winbak
 *.partial
 *.sealed
 *.msi
@@ -22,3 +23,4 @@ release/
 /wide.png
 /office.png
 /budget.png
+/brief.png

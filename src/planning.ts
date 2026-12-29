@@ -90,7 +90,18 @@ export function entries(s: Session, t = Date.now()) {
               task: s.task,
               project: s.project,
               category: s.mode,
-              body: s.notes + "\nInterruptions: " + s.interruptions,
+              body:
+                s.notes +
+                "\nInterruptions: " +
+                s.interruptions +
+                (s.appSamples?.length
+                  ? "\nWhole session · " +
+                    (s.switches || 0) +
+                    " sampled switches\n" +
+                    s.appSamples
+                      .map(([app, n]) => app + " · " + n + " samples")
+                      .join("\n")
+                  : ""),
             };
       row.minutes = (row.minutes || 0) + (end - start) / 60000;
       if (row !== last) result.push(row);

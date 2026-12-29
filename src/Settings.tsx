@@ -139,6 +139,7 @@ export default function Settings() {
                   "#E0A52B",
                   "#8ED76D",
                 ])}
+                {toggle("briefHome", "Open Daily brief on startup")}
                 {toggle("dense", "Compact rows")}
                 {toggle("still", "Reduce motion")}
               </div>
@@ -165,6 +166,14 @@ export default function Settings() {
                   field(
                     "idle",
                     "Pause timer after idle minutes (0 off). Uses time since last Windows input only.",
+                    undefined,
+                    0,
+                    240,
+                  )}
+                {desktop &&
+                  field(
+                    "autoLock",
+                    "Lock after Windows inactivity (minutes, 0 off)",
                     undefined,
                     0,
                     240,
@@ -294,8 +303,11 @@ export default function Settings() {
                     )}
                   </div>
                   <p>
-                    Restore replaces the current database after making a safety
-                    backup.
+                    Daily backups on launch up to 128 MiB use this Windows
+                    account (.winbak). Larger snapshots, manual SQLite copies
+                    and safety copies are unencrypted. Use a password-protected
+                    copy for transfer. Restore replaces the current database
+                    after making a safety backup.
                   </p>
                   <details>
                     <summary>Restore from backups · {files.length}</summary>
@@ -303,6 +315,19 @@ export default function Settings() {
                       {files.map((f) => (
                         <div className="line" key={f}>
                           {f}
+                          {f.endsWith(".winbak") && (
+                            <button
+                              onClick={() =>
+                                call("verifyWindows", f)
+                                  .then(() =>
+                                    notify("Backup integrity verified"),
+                                  )
+                                  .catch(fail)
+                              }
+                            >
+                              Verify
+                            </button>
+                          )}
                           <button
                             onClick={async () => {
                               if (f.endsWith(".ark")) return protect(f);
@@ -316,7 +341,12 @@ export default function Settings() {
                                   true,
                                 )
                               )
-                                call("restore", f)
+                                call(
+                                  f.endsWith(".winbak")
+                                    ? "restoreWindows"
+                                    : "restore",
+                                  f,
+                                )
                                   .then(() => location.reload())
                                   .catch(fail);
                             }}

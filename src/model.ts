@@ -47,6 +47,7 @@ export type Item = {
   minutes?: number;
   done?: string;
   archived?: boolean;
+  trashed?: string;
   project?: string;
   task?: string;
   goal?: string;
@@ -105,6 +106,10 @@ export type Session = {
   duration: number;
   notes: string;
   interruptions: number;
+  appSamples?: [string, number][];
+  lastApp?: string;
+  switches?: number;
+  trackApps?: boolean;
 };
 export type Pref = {
   rules?: import("./Rules").Rule[];
@@ -121,6 +126,13 @@ export type Pref = {
   name?: string;
   limit?: number;
   rollover?: boolean;
+  routine?: { day: string; mode: string; ids: string[] };
+  company?: boolean;
+  briefHome?: boolean;
+  briefUnit?: string;
+  lastRecord?: string;
+  autoLock?: number;
+  retention?: number;
   idle?: number;
   hotkey?: boolean;
   views?: {
@@ -178,6 +190,8 @@ export const layouts: Record<string, string[]> = {
 export const defaults: Pref = {
   theme: "Dark",
   idle: 0,
+  autoLock: 0,
+  retention: 30,
   limit: 0,
   compact: true,
   scale: 100,
@@ -432,7 +446,35 @@ function anchored(i: Item, d: string) {
     )
   );
 }
-export function entry(title: string, today = date()) {
+export function entry(
+  title: string,
+  today = date(),
+): { title: string; day: string; at?: string; remind?: string } {
+  const timed = title.match(/^(.+?)\s+at\s+([01]?\d|2[0-3]):([0-5]\d)$/i);
+  if (timed) {
+    const base = entry(timed[1], today);
+    const at = timed[2].padStart(2, "0") + ":" + timed[3];
+    return {
+      ...base,
+      day: base.day || today,
+      at,
+      remind: (base.day || today) + "T" + at,
+    };
+  }
+  const relative = title.match(/^(.+?)\s+in\s+(\d{1,3})\s+days?$/i);
+  if (relative) return { title: relative[1], day: plus(today, +relative[2]) };
+  const weekday = title.match(
+    /^(.+?)\s+(?:next\s+)?(sunday|monday|tuesday|wednesday|thursday|friday|saturday)$/i,
+  );
+  if (weekday) {
+    const idx = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"].indexOf(
+      weekday[2].toLowerCase().slice(0, 3),
+    );
+    return {
+      title: weekday[1],
+      day: plus(today, (idx - parseISO(today).getDay() + 7) % 7 || 7),
+    };
+  }
   const m = title.match(/\s+(today|tomorrow|\d{4}-\d\d-\d\d)$/i);
   if (!m) return { title, day: "" };
   const when = m[1].toLowerCase();

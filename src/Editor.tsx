@@ -443,6 +443,26 @@ export default function Editor({ initial }: { initial: Item }) {
       ].includes(i.id),
   );
   async function remove() {
+    if (!i.trashed) {
+      if (
+        !(await ask(
+          "Move to recycle bin?",
+          "Keep this record, its files and history in Archive until you permanently delete it.",
+          "Move to bin",
+          true,
+        ))
+      )
+        return;
+      if (locked.current)
+        return notify("Finishing your save. Try again in a moment.");
+      locked.current = true;
+      if (await write({ ...i, archived: true, trashed: date() })) {
+        dirty.current = false;
+        close();
+        notify(k + " moved to bin");
+      } else locked.current = false;
+      return;
+    }
     if (
       !(await ask(
         "Delete " + k.toLowerCase() + " permanently?",
@@ -732,6 +752,8 @@ export default function Editor({ initial }: { initial: Item }) {
                   </datalist>
                   {field("book", "Ledger", "", ["Personal", "Company"])}
                   {field("account", "Account or payment method")}
+                  {field("contact", "Client or vendor")}
+                  {field("location", "Department")}
                   {field("type", "Transaction", "", ["Expense", "Income"])}
                   {field("value", "Amount", "number")}
                   {field("unit", "Currency (e.g. USD)")}
@@ -1021,13 +1043,23 @@ export default function Editor({ initial }: { initial: Item }) {
         <div className="actions editorFoot">
           {exists && (
             <>
-              <Icon label="Delete permanently" onClick={remove}>
+              <Icon
+                label={i.trashed ? "Delete permanently" : "Move to bin"}
+                onClick={remove}
+              >
                 <Trash2 />
               </Icon>
               <button
                 type="button"
                 onClick={async () => {
-                  if (await write({ ...i, archived: !i.archived })) close();
+                  if (
+                    await write({
+                      ...i,
+                      trashed: undefined,
+                      archived: !i.archived,
+                    })
+                  )
+                    close();
                 }}
               >
                 <Archive />
@@ -1047,6 +1079,7 @@ export default function Editor({ initial }: { initial: Item }) {
                     template: false,
                     done: "",
                     archived: false,
+                    trashed: undefined,
                   })
                 }
               >

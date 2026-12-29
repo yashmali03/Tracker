@@ -12,6 +12,7 @@ import {
   timer,
   write,
 } from "./store";
+import { elapsed } from "./model";
 import { paused, rollovers } from "./planning";
 import { Icon } from "./ui";
 export function WindowButton() {
@@ -71,6 +72,37 @@ export function Desktop() {
         if (ok) notify(rows.length + " scheduled tasks carried forward");
       });
   }, [today, p.rollover, ready]);
+  useEffect(() => {
+    if (!desktop || !s?.start || !s.trackApps) return;
+    const id = window.setInterval(async () => {
+      const before = get();
+      if (
+        before.locked ||
+        !before.timer?.trackApps ||
+        !before.timer.start ||
+        (before.timer.duration &&
+          elapsed(before.timer) >= before.timer.duration)
+      )
+        return;
+      try {
+        const app = await call<string>("activeApp");
+        if (!app || get().locked || get().timer !== before.timer) return;
+        const t = before.timer,
+          samples = new Map(t.appSamples);
+        samples.set(app, (samples.get(app) || 0) + 1);
+        await timer({
+          ...t,
+          appSamples: Array.from(samples),
+          switches:
+            (t.switches || 0) + Number(!!t.lastApp && app !== t.lastApp),
+          lastApp: app,
+        });
+      } catch (e) {
+        if (!get().locked) fail(e);
+      }
+    }, 15000);
+    return () => clearInterval(id);
+  }, [s?.trackApps, s?.start]);
   useEffect(() => {
     if (!desktop || !s?.start || !p.idle) return;
     const id = setInterval(

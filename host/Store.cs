@@ -1,3 +1,4 @@
+using System.Security.Cryptography;
 using Microsoft.Data.Sqlite;
 using System.Text.Json;
 using System.Text.Json.Nodes;
@@ -45,7 +46,7 @@ sealed class Store : IDisposable
         using var cmd = Query(sql, args); using var r = cmd.ExecuteReader(); var list = new List<string>();
         while (r.Read()) list.Add(r.GetString(0)); return list.ToArray();
     }
-    string[] List() => Directory.GetFiles(folder, "*.sqlite").Concat(Directory.GetFiles(folder, "*.ark")).Select(x => Path.GetFileName(x)!).OrderDescending().ToArray();
+    string[] List() => Directory.GetFiles(folder, "*.sqlite").Concat(Directory.GetFiles(folder, "*.ark")).Concat(Directory.GetFiles(folder,"*.winbak")).Select(x => Path.GetFileName(x)!).OrderDescending().ToArray();
     static void Verify(SqliteConnection c)
     {
         using var cmd = c.CreateCommand(); cmd.CommandText = "PRAGMA integrity_check";
@@ -58,7 +59,20 @@ sealed class Store : IDisposable
         var name = $"{label}-{DateTime.Now:yyyyMMdd-HHmmss-fffffff}.sqlite";
         var path = Path.Combine(folder, name);
         using (var dest = Open(path + ".partial")) { db.BackupDatabase(dest); Verify(dest); }
-        File.Move(path + ".partial", path);
+        if (label == "auto" && new FileInfo(path + ".partial").Length <= 128L*1024*1024)
+        {
+            var target = Path.ChangeExtension(path, ".winbak");
+            try {
+                var bytes = File.ReadAllBytes(path + ".partial");
+                try {
+                    var encrypted = ProtectedData.Protect(bytes, null, DataProtectionScope.CurrentUser);
+                    File.WriteAllBytes(target + ".partial", encrypted);
+                    File.Move(target + ".partial", target);
+                    name = Path.GetFileName(target);
+                } finally { CryptographicOperations.ZeroMemory(bytes); }
+            } finally { File.Delete(path + ".partial"); File.Delete(target + ".partial"); }
+        }
+        else File.Move(path + ".partial", path);
         if (label == "auto") foreach (var old in List().Where(x => x.StartsWith("auto-")).Skip(7)) File.Delete(Path.Combine(folder, old));
         return name;
     }
@@ -143,6 +157,16 @@ sealed class Store : IDisposable
             case "export": return Rows("SELECT COALESCE(json_patch(payload,data),payload) FROM (" + Projection + ") LEFT JOIN documents ON owner=id WHERE json_extract(payload,'$.kind') NOT IN ('Settings','Timer') ORDER BY updated DESC");
             case "history": return Rows("SELECT COALESCE(json_patch(revision,data),revision) FROM history LEFT JOIN revision_docs USING(seq) WHERE id=$p0 ORDER BY seq DESC", data!.GetValue<string>());
             case "save": Save(data!.AsArray()); return true;
+            case "fileSearch":
+                {
+                    var keyword = data!.GetValue<string>().Trim();
+                    if(keyword.Length<3 || keyword.Length>128) return Array.Empty<string>();
+                    return Rows("""
+                      SELECT DISTINCT owner FROM attachments WHERE instr(lower(name),lower($p0))>0 OR
+                      (length(bytes)<=1048576 AND (lower(name) LIKE '%.txt' OR lower(name) LIKE '%.md' OR lower(name) LIKE '%.csv')
+                      AND instr(lower(CAST(bytes AS TEXT)),lower($p0))>0) LIMIT 100
+                      """,keyword);
+                }
             case "search":
                 var words = System.Text.RegularExpressions.Regex.Matches(data!.GetValue<string>(), @"[\p{L}\p{N}]+").Take(12).Select(x => "\"" + x.Value + "\"*").ToArray();
                 return words.Length == 0 ? Array.Empty<string>() : Rows("SELECT records.id FROM search JOIN records ON records.rowid=search.rowid WHERE search MATCH $p0 ORDER BY rank LIMIT 300", string.Join(" AND ", words));
@@ -168,6 +192,23 @@ sealed class Store : IDisposable
                         using var source = Open(temp, true); Verify(source); Backup("before-restore"); source.BackupDatabase(db); Migrate(); Verify(db); return true;
                     }
                     finally { File.Delete(temp); File.Delete(temp + ".sealed"); File.Delete(temp + "-shm"); File.Delete(temp + "-wal"); }
+                }
+            case "restoreWindows":
+            case "verifyWindows":
+                {
+                    var local = data!.GetValue<string>();
+                    if (!local.EndsWith(".winbak", StringComparison.Ordinal) || !List().Contains(local)) throw new InvalidDataException("Unknown local backup.");
+                    var sourcePath = Path.Combine(folder, local);
+                    if (new FileInfo(sourcePath).Length > 130L*1024*1024) throw new InvalidDataException("Invalid local backup size.");
+                    var temp = Path.Combine(folder, Guid.NewGuid().ToString("N") + ".partial");
+                    var plain = ProtectedData.Unprotect(File.ReadAllBytes(sourcePath), null, DataProtectionScope.CurrentUser);
+                    try {
+                        File.WriteAllBytes(temp, plain);
+                        using var copy = Open(temp,true);
+                        Verify(copy);
+                        if (op == "restoreWindows") { Backup("before-restore"); copy.BackupDatabase(db); Migrate(); Verify(db); }
+                        return true;
+                    } finally { CryptographicOperations.ZeroMemory(plain); File.Delete(temp); File.Delete(temp+"-wal"); File.Delete(temp+"-shm"); }
                 }
             case "restore":
                 var file = data!.GetValue<string>(); if (!file.EndsWith(".sqlite", StringComparison.Ordinal) || !List().Contains(file)) throw new InvalidDataException();

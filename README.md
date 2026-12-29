@@ -1,14 +1,34 @@
-# ARK OS · Windows preview 0.5.0
+# ARK OS · Windows preview 0.6.0
 
 ARK OS is a local planner for Windows x64. This is a working preview with an incomplete feature set. See [implementation and test notes](STATUS.md) before using it for important records.
 
 [Download the latest Windows installer](https://github.com/yashmali03/Tracker/releases/latest/download/ARK-OS.msi) · [Release history](https://github.com/yashmali03/Tracker/releases)
+
+## Start your day
+
+Choose **Daily brief** on the Command Center, or select **Open Daily brief on startup** in Settings. Pin up to three available tasks. Use **Focus** on a pinned task to begin a session. Low energy suggests shorter tasks and limits new picks to one. Vacation hides priority and attention panels for the day. The scratchpad opens a separate note each day. Resume work reopens the last existing record you visited.
+
+- **Ask ARK** matches local keywords to saved records. Select a suggested question or enter a name. Free time reflects calendar events and executive meetings during your configured work hours. The list of work to delegate is a suggestion.
+- **Rewind** shows recorded activity for a chosen year. Select a day and a period to prepare a review through that date. Save the draft in the editor. Time patterns group session minutes by start hour.
+- **Library** creates editable drafts for life tracking, annual events, goals, reminders, habits and notes. **Connections** shows linked records and inferred matches by name or project. Select a node to explore from there.
+
+Ctrl+Space opens quick capture in the application. Try “Review proposal Friday at 14:00”. Ctrl+K optionally searches file names and plain-text TXT, MD and CSV attachments up to 1 MiB. Focus can log application process names during an active session if enabled for that session. Counts are 15-second samples, skip Windows idle time after one minute and stay in local session notes. Window titles and keystrokes are excluded.
 
 ## Finding your tools
 
 The compact sidebar keeps pinned modules and everyday tools visible. Choose the grid icon or the ARK logo for the full directory. Expand the sidebar to pin another module. Ctrl K searches records and opens commands. Choose **More views** for additional tabs, including completed tasks, calendar timelines and CEO registers. On a task, Details includes the deadline, estimate, priority and project. Schedule holds the scheduled date and start time. Saved task views live in Filters.
 
 ## CEO Office
+
+Use More views for employees, appraisals, vendors, bottlenecks and opportunities. Use **1:1** on an employee to draft a weekly meeting. Mark a repeating meeting Held and save to create the next occurrence. Review decisions against expected and actual outcomes. The company health percentage weights active KPIs and objectives equally.
+
+## Money outlook
+
+Open **Budget → Outlook**. Select the ledger and currency first. Enter non-cash balances and outstanding obligations once. The estimate adds current ledger cash and assets, including receivables, then subtracts debts and payables. Balances are manual. Archive settled commitments. Never include cash already counted in the opening balance a second time.
+
+The scenario covers 13 weeks from today, independent of the selected budget month. Only the Outlook register feeds future payments. Existing budget bills and future ledger entries are excluded. Review the purchase assumption and each week's changes before acting. Loan payments repeat until the entered end date without calculating interest. Client and department totals use actual cash entries. These planning estimates do not replace accounting statements.
+
+## Executive registers
 
 Use the briefcase in the sidebar or press Ctrl+K and choose Open CEO Office. The briefing collects overdue and upcoming reviews, assigned tasks, company cash flow, strategic objectives, key metrics, risk scores and decisions. Select a summary card to filter its register.
 
@@ -75,6 +95,8 @@ A new workspace starts with an empty local database. There is no account, remote
 Shortcuts are window-local unless you enable global capture. Windows and keyboard layouts may reserve a combination. Change the capture key under Settings if needed.
 
 ## Storage and recovery
+
+**Recovery in 0.6** — Open Archive → Recycle bin to restore deleted records or review them for permanent deletion. The review threshold never triggers automatic deletion. Daily launch backups up to 128 MiB use Windows account protection (.winbak). You need the original Windows profile to recover them. Larger automatic backups and safety snapshots use ordinary SQLite. Keep a separate portable password-protected copy. Enable inactivity locking in Settings if needed.
 
 Data is in `%LOCALAPPDATA%\ArkOS`. Use Settings → Privacy & data → Open data folder. The SQLite file, attachments, revisions, exported records and ordinary backups are unencrypted. The PIN locks the application. The separate access.sqlite file holds a salted PIN verifier, retry state and daily login history. Restoring a planner backup leaves this file unchanged. It does not protect files from a person or program using your Windows account. The verifier is separate from backups. Use a private Windows account and protect backup media.
 

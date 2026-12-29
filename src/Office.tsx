@@ -87,7 +87,8 @@ export default function Office() {
               edit({
                 ...make("Event", i.day || today, i.title),
                 at: i.at || "09:00",
-                minutes: 30,
+                minutes: i.minutes || 30,
+                links: i.id,
                 zone: Intl.DateTimeFormat().resolvedOptions().timeZone,
                 project: i.project,
                 body: [i.contact, i.body].filter(Boolean).join("\n"),
@@ -108,6 +109,23 @@ export default function Office() {
                   ? "Needs review"
                   : ""}
         </span>
+        {i.kind === "Executive" && i.type === "Employee" && (
+          <button
+            onClick={() =>
+              edit({
+                ...make("Executive", today, "One-on-one · " + i.title),
+                type: "Meeting",
+                contact: i.title,
+                repeat: "Weekly",
+                minutes: 30,
+                links: i.id,
+                body: "Previous actions\n\nProgress\n\nBlockers\n\nDevelopment",
+              })
+            }
+          >
+            1:1
+          </button>
+        )}
         {i.kind === "Executive" && (
           <Icon
             label={"Create follow-up for " + i.title}
@@ -120,6 +138,7 @@ export default function Office() {
                 ),
                 project: i.project,
                 assignee: i.assignee,
+                links: i.id,
                 body: "From " + type + " · " + i.title + "\n" + (i.body || ""),
                 priority: flag ? "High" : "Normal",
               })
@@ -276,6 +295,46 @@ export default function Office() {
       />
       {tab === "Briefing" ? (
         <div className="bizGrid">
+          <Panel title="Company health">
+            <h2>
+              {goals.length
+                ? Math.round(
+                    (goals.filter(onTarget).length * 100) / goals.length,
+                  ) + "% on target"
+                : "No active measures"}
+            </h2>
+            <p>
+              Equal weight across active KPIs and objectives. Set targets by
+              team or area.
+            </p>
+            {Array.from(new Set(goals.map((i) => i.category || "General"))).map(
+              (s) => {
+                const group = goals.filter(
+                  (i) => (i.category || "General") === s,
+                );
+                return (
+                  <details key={s}>
+                    <summary>
+                      {s} · {group.filter(onTarget).length} / {group.length}
+                    </summary>
+                    {group.map(row)}
+                  </details>
+                );
+              },
+            )}
+            <details>
+              <summary>Founder dependency · unassigned critical work</summary>
+              {all
+                .filter(
+                  (i) =>
+                    i.kind === "Task" &&
+                    !i.done &&
+                    !i.assignee &&
+                    i.priority === "High",
+                )
+                .map(row)}
+            </details>
+          </Panel>
           <Panel title="Due through the next 7 days" icon={<CalendarClock />}>
             <p>
               {due.filter((i) => i.day! < today).length} overdue · {due.length}{" "}

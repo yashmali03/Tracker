@@ -1,6 +1,8 @@
+import { holdings } from "./holdings";
+import { related } from "./rhythm";
 import { useEffect, useRef, useState } from "react";
 import { Archive, Save, Trash2 } from "lucide-react";
-import { active, Item, date } from "./model";
+import { active, Item, date, next, make } from "./model";
 import { useApp, write, set, notify, get, call, fail } from "./store";
 import { Modal } from "./ui";
 import { ask } from "./Feedback";
@@ -48,7 +50,13 @@ export default function BusinessEditor({ initial }: { initial: Item }) {
         <div className="actions">
           <button
             onClick={async () => {
-              if (await write({ ...initial, archived: !initial.archived }))
+              if (
+                await write({
+                  ...initial,
+                  trashed: undefined,
+                  archived: !initial.archived,
+                })
+              )
                 close();
             }}
           >
@@ -86,6 +94,7 @@ export default function BusinessEditor({ initial }: { initial: Item }) {
       close();
   };
   const t = i.type!,
+    holding = plan && holdings.includes(t),
     goal = t === "Savings goal",
     bill = t === "Monthly bill",
     deal = t === "Deal",
@@ -129,7 +138,8 @@ export default function BusinessEditor({ initial }: { initial: Item }) {
   }
   async function save() {
     if (!i.title.trim()) return notify("Enter a name first");
-    if (bill && i.until && i.day && i.until < i.day)
+
+    if ((bill || holding) && i.until && i.day && i.until < i.day)
       return notify("Choose an end date after the first bill");
     const row = {
       ...i,
@@ -137,12 +147,14 @@ export default function BusinessEditor({ initial }: { initial: Item }) {
       unit: currency ? (i.unit ?? "INR").trim().toUpperCase() : i.unit,
       book: plan ? i.book || "Personal" : undefined,
       status: stage.length ? i.status || stage[0] : undefined,
-      day: plan && !bill && !goal ? i.day?.slice(0, 7) + "-01" : i.day,
+      day:
+        plan && !holding && !bill && !goal ? i.day?.slice(0, 7) + "-01" : i.day,
     };
     if (currency && !/^[A-Z]{3}$/.test(row.unit || ""))
       return notify("Use a three-letter currency code");
     if (
       plan &&
+      !holding &&
       !goal &&
       !bill &&
       get().items.some(
@@ -159,7 +171,40 @@ export default function BusinessEditor({ initial }: { initial: Item }) {
       return notify(
         "This plan already exists. Edit the existing amount instead.",
       );
-    if (await write(row)) {
+    const follow: Item[] = [];
+    if (
+      t === "Meeting" &&
+      row.repeat &&
+      row.status === "Held" &&
+      initial.status !== "Held"
+    ) {
+      const day = next(row);
+      if (
+        day &&
+        !items.some(
+          (x) =>
+            active(x) &&
+            x.type === "Meeting" &&
+            x.day === day &&
+            x.title === row.title,
+        )
+      ) {
+        follow.push({
+          ...make("Executive", day, row.title),
+          type: "Meeting",
+          contact: row.contact,
+          at: row.at,
+          project: row.project,
+          assignee: row.assignee,
+          minutes: row.minutes,
+          repeat: row.repeat,
+          status: "Scheduled",
+          links: row.id,
+          body: "Review previous actions\n\nAgenda\n\nDecisions",
+        });
+      }
+    }
+    if (await write(row, ...follow)) {
       close();
       notify(t + " saved");
     }
@@ -187,7 +232,12 @@ export default function BusinessEditor({ initial }: { initial: Item }) {
                   status: "",
                   unit: plan ? i.unit : undefined,
                   until: undefined,
+                  repeat: undefined,
                   direction: undefined,
+                  position: undefined,
+                  start: undefined,
+                  location: undefined,
+                  minutes: undefined,
                 })
               }
             >
@@ -235,7 +285,7 @@ export default function BusinessEditor({ initial }: { initial: Item }) {
           />
         </label>
         <div className="fields">
-          {plan && !bill && !goal ? (
+          {plan && !holding && !bill && !goal ? (
             <label>
               Budget month
               <input
@@ -254,9 +304,15 @@ export default function BusinessEditor({ initial }: { initial: Item }) {
                 ? "First due date"
                 : goal
                   ? "Target date"
-                  : t === "Meeting"
-                    ? "Meeting date"
-                    : "Due or review date",
+                  : holding
+                    ? ["Subscription", "Payroll", "Loan"].includes(t)
+                      ? "Next payment date"
+                      : ["Receivable", "Payable", "Credit card"].includes(t)
+                        ? "Due date"
+                        : "Valuation date"
+                    : t === "Meeting"
+                      ? "Meeting date"
+                      : "Due or review date",
               true,
               "date",
             )
@@ -283,6 +339,20 @@ export default function BusinessEditor({ initial }: { initial: Item }) {
               goal ? 0 : t === "Opening balance" ? undefined : 0.01,
               999999999999,
             )}
+          {holding && (
+            <>
+              {field("account", "Account or counterparty")}
+              {["Subscription", "Loan", "Payroll"].includes(t) &&
+                field("until", "Last payment date", t === "Loan", "date")}
+              {t === "Loan" &&
+                field("target", "Monthly payment", true, "number", 0.01)}
+              {t === "Investment" &&
+                field("target", "Cost basis", false, "number", 0)}
+              {t === "Credit card" &&
+                field("target", "Credit limit", true, "number", 0.01)}
+              {field("remind", "Reminder", false, "datetime-local")}
+            </>
+          )}
           {goal && field("target", "Savings target", true, "number", 0.01)}
           {bill && (
             <>
@@ -338,6 +408,52 @@ export default function BusinessEditor({ initial }: { initial: Item }) {
                   )}
                 </>
               )}
+              {t === "Employee" && (
+                <>
+                  {field("position", "Role and responsibilities")}
+                  {field("start", "Start date", false, "date")}
+                  {field("direction", "Development plan")}
+                  {field("location", "Successor or backup")}
+                </>
+              )}
+              {t === "Appraisal" && (
+                <>
+                  {field("position", "Performance and objectives")}
+                  {field("direction", "Compensation proposal")}
+                  {field("location", "Development milestones")}
+                </>
+              )}
+              {t === "Decision" && (
+                <>
+                  {field("position", "Expected outcome")}
+                  {field("direction", "Actual outcome")}
+                </>
+              )}
+              {t === "Meeting" && (
+                <>
+                  <label>
+                    Repeat after marking held
+                    <select
+                      value={i.repeat || ""}
+                      onChange={(e) => update({ repeat: e.target.value })}
+                    >
+                      <option value="">Never</option>
+                      <option>Weekly</option>
+                      <option>Monthly</option>
+                    </select>
+                  </label>
+                  {field(
+                    "minutes",
+                    "Duration in minutes",
+                    false,
+                    "number",
+                    1,
+                    1440,
+                    1,
+                  )}
+                  {field("direction", "Decisions and effectiveness")}
+                </>
+              )}
               {t === "Meeting" && field("at", "Start time", false, "time")}
               {field(
                 "contact",
@@ -377,6 +493,20 @@ export default function BusinessEditor({ initial }: { initial: Item }) {
             onChange={(e) => update({ body: e.target.value })}
           />
         </label>
+        {!plan &&
+          ["Meeting", "Employee", "Appraisal", "Decision"].includes(t) && (
+            <details>
+              <summary>Related history and commitments</summary>
+              {related(i, items)
+                .slice(0, 30)
+                .map((x) => (
+                  <p key={x.id}>
+                    {x.day} · {x.title} · {x.done ? "Done" : x.status || x.kind}{" "}
+                    {x.nextStep || ""}
+                  </p>
+                ))}
+            </details>
+          )}
         {!plan && field("nextStep", "Next action")}
         {history.length > 0 && (
           <details>
@@ -414,14 +544,22 @@ export default function BusinessEditor({ initial }: { initial: Item }) {
                 onClick={async () => {
                   if (
                     (await ask(
-                      "Delete record?",
-                      "“" +
-                        initial.title +
-                        "” and its history will be removed. Posted transactions will remain.",
-                      "Delete permanently",
+                      initial.trashed
+                        ? "Delete record?"
+                        : "Move to recycle bin?",
+                      !initial.trashed
+                        ? "Restore from Archive at any time. Unsaved edits will be lost."
+                        : "“" +
+                            initial.title +
+                            "” and its history will be removed. Posted transactions will remain.",
+                      initial.trashed ? "Delete permanently" : "Move to bin",
                       true,
                     )) &&
-                    (await write({ id: i.id, kind: "delete" }))
+                    (await write(
+                      initial.trashed
+                        ? { id: i.id, kind: "delete" }
+                        : { ...initial, archived: true, trashed: date() },
+                    ))
                   )
                     close();
                 }}
@@ -433,7 +571,13 @@ export default function BusinessEditor({ initial }: { initial: Item }) {
                 type="button"
                 disabled={!!busy}
                 onClick={async () => {
-                  if (await write({ ...initial, archived: !initial.archived }))
+                  if (
+                    await write({
+                      ...initial,
+                      trashed: undefined,
+                      archived: !initial.archived,
+                    })
+                  )
                     close();
                 }}
               >

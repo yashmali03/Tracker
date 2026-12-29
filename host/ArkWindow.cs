@@ -10,6 +10,16 @@ sealed class ArkWindow : Form
         var info = new InputInfo { Size = (uint)Marshal.SizeOf<InputInfo>() };
         return GetLastInputInfo(ref info) ? unchecked((uint)Environment.TickCount - info.Tick) / 1000 : 0;
     }
+    [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
+    [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr handle,out uint pid);
+    public static string ActiveApp()
+    {
+        if (IdleSeconds()>=60) return "";
+        var window=GetForegroundWindow();
+        if(window==IntPtr.Zero||GetWindowThreadProcessId(window,out var pid)==0)return "";
+        try { using var process=System.Diagnostics.Process.GetProcessById((int)pid); return process.ProcessName; }
+        catch(Exception e) when(e is System.ComponentModel.Win32Exception or InvalidOperationException or ArgumentException){return "";}
+    }
     bool registered;
     public bool BackgroundReminders;
     public bool Quit;
