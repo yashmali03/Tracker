@@ -7,6 +7,7 @@ static class Checks
         try
         {
             Directory.CreateDirectory(path); AccessChecks.Run(path);
+            SyncChecks.Isolated(path).GetAwaiter().GetResult();
             var testFolder=Path.Combine(path,"localcopy");
             using(var first=new Store(testFolder)) first.Call("save",JsonNode.Parse("""[{"id":"auto","kind":"Task","title":"AutoTest"}]"""));
             using(var second=new Store(testFolder)){

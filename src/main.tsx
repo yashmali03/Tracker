@@ -1,3 +1,5 @@
+import { SyncRuntime } from "./Sync";
+import { mobile } from "./store";
 import { Reminders } from "./Reminders";
 import React, { lazy, Suspense, useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
@@ -40,6 +42,9 @@ import "./mint.css";
 import "./polish.css";
 import "./pin.css";
 import "./layout.css";
+import "@fontsource-variable/doto/index.css";
+import "./mono.css";
+import "./mobile.css";
 import { Access, lock } from "./Startup";
 import { LockKeyhole } from "lucide-react";
 import { SearchHit } from "./SearchHit";
@@ -261,7 +266,7 @@ function Palette() {
               </Icon>
             )}
           </div>
-          {desktop && (
+          {desktop && !mobile && (
             <label className="inline">
               <input
                 type="checkbox"
@@ -413,6 +418,35 @@ function Shell() {
           <i />
         </div>
       </aside>
+      {mobile && (
+        <div className="phoneNav">
+          {["Command Center", "Tasks", "Capture", "Budget", "All modules"].map(
+            (name, index) => {
+              const I = [
+                PanelsTopLeft,
+                SquareCheckBig,
+                Plus,
+                WalletCards,
+                LayoutGrid,
+              ][index];
+              return (
+                <button
+                  key={name}
+                  aria-pressed={page === name}
+                  onClick={() =>
+                    index === 2 || index === 4
+                      ? set({ modal: index === 2 ? "capture" : "modules" })
+                      : go(name)
+                  }
+                >
+                  <I />
+                  {["Home", "Plan", "Add", "Money", "More"][index]}
+                </button>
+              );
+            },
+          )}
+        </div>
+      )}
       <div className="body">
         <div className="top">
           {!small && (
@@ -529,7 +563,7 @@ function App() {
     const interval = setInterval(() => {
       if (get().today !== date()) set({ today: date() });
       const limit = get().p.autoLock;
-      if (desktop && limit && !get().locked)
+      if (desktop && !mobile && limit && !get().locked)
         call<number>("idle")
           .then((seconds) => {
             if (seconds >= limit * 60 && !get().locked) return lock();
@@ -558,7 +592,7 @@ function App() {
     const r = document.documentElement;
     r.dataset.theme = p.theme;
     r.style.fontSize = p.scale + "%";
-    r.style.setProperty("--accent", p.accent);
+    r.style.setProperty("--accent", "#e32929");
     r.dataset.zoom = p.scale >= 150 ? "large" : "normal";
     r.className = (p.dense ? "dense " : "") + (p.still ? "still" : "");
   }, [p]);
@@ -573,7 +607,8 @@ function App() {
       ) : (
         <p className="loading">Opening local database…</p>
       )}
-      <Desktop />
+      {!mobile && <Desktop />}
+      <SyncRuntime />
       <Reminders />
       {editing &&
         (["Executive", "Budget"].includes(editing.kind) ? (

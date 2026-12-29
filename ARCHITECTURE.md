@@ -1,5 +1,13 @@
 # ARK OS architecture
 
+## Local device sync in 0.7
+
+The PC opts into one private IPv4 interface and one phone. MobileSync.cs uses TLS via SslStream on TCP 48721. A single-use code combines a 20-hex-digit certificate fingerprint prefix and an eight-digit random secret. Five attempts and a five-minute lifetime limit pairing. The Android client checks the displayed prefix before sending the secret, then pins the full SHA-256 fingerprint. A random 32-byte phone credential is protected with Android Keystore AES-GCM. Windows stores a token digest and certificate using current-user DPAPI outside planner backups. Revocation removes this trust state. The server stops when locked. No external relay is used.
+
+The Android client sends changed records with their prior shared versions. The desktop renderer validates the proposed records, compares fields and writes an accepted batch using the normal storage bridge. The response supplies a fresh logical snapshot without preferences, login history, timer or attachment blobs. Different fields can merge on ordinary tasks. Simultaneously changed documents, financial and executive records require explicit choices. Android applies incoming rows and the shared baseline in a SQLite transaction. Conflicting copies retain their earlier baseline until resolved. Desktop permanent deletions propagate to an unchanged phone copy. A phone edit against a desktop deletion triggers a conflict. This is snapshot-based sync with whole-workspace validation, not an incremental replication log. Financial entries created independently with different IDs remain separate.
+
+Payload frames are capped at 12 MiB, validated snapshots at 11.5 MB and Android records at 1.5 MB. Limits include JSON overhead. Keep manual backups. The SQLite databases and Android baseline are plaintext inside their local storage. A disconnect is not a remote wipe. The mobile WebView exposes a native bridge only to a bundled local site with navigation, file access and remote resources restricted. The desktop browser sandbox still blocks external web resources. Only the native device service opens a network listener after opt-in.
+
 ## Desktop boundary
 
 The Windows shell uses WinForms, Microsoft WebView2 and .NET 10. The available machine had .NET 10 and WebView2 but lacked Rust, MSVC C++ build tools and Windows SDK libraries. Using the existing native toolchain made it possible to deliver and run an x64 app and package an installer. This replaces Tauri 2. Porting requires a host for the same message protocol, file dialogs, tray controls and lock handling.

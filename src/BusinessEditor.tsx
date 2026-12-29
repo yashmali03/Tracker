@@ -1,3 +1,4 @@
+import { mobile } from "./store";
 import { holdings } from "./holdings";
 import { related } from "./rhythm";
 import { useEffect, useRef, useState } from "react";
@@ -563,6 +564,7 @@ export default function BusinessEditor({ initial }: { initial: Item }) {
                   )
                     close();
                 }}
+                hidden={!!(mobile && initial.trashed)}
                 aria-label="Delete record"
               >
                 <Trash2 />

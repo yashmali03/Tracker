@@ -1,4 +1,15 @@
-# ARK OS 0.6.0 · Windows preview
+# ARK OS 0.7.0 · Windows and Android preview
+
+## Changes and verification in 0.7.0
+
+- Shared monochrome interface with red accents and Doto typography, responsive navigation and Android app shell. Desktop schema stays at 5. Android storage uses a separate SQLite database and PIN.
+- Opt-in one-phone local sync with expiring code, certificate pinning, saved connection, manual and foreground polling, pause, revocation, change comparison and user-reviewed conflicts. See README for pairing and ARCHITECTURE for limits.
+- 98 tests across eight frontend suites passed. TypeScript, Vite, interrupted-write recovery and native storage checks passed. The WebView2 smoke run included PIN, CRUD, settings, dashboard overflow at 100%, 150% and 200%, encrypted loopback pairing, incorrect code, replay rejection, token rejection, reconnect, push, pull and revocation. A local benchmark inserted 17,525 records in 5,597 ms and read them in 77 ms.
+- Verified all 511 MSI payload files and all 26 web assets in the APK. Android build tools verified the preview signing certificate and package metadata. The simulated mobile bridge test covered PIN setup, capture, task list, budget, pairing and two-way exchange. Home passed layout checks at 360, 393 and 412 CSS pixels.
+- No device or accelerated Android emulator was available. Physical Nothing Phone (2) installation, actual Android-to-Windows Wi-Fi interoperability, lifecycle, firewall behavior, high-volume sync and Android accessibility remain unverified. The APK is for testing. The Windows installer remains unsigned. Clean-machine installation, upgrade and uninstall testing are still open.
+- Earlier roadmap items remain open where not superseded below. This version introduces a shared web UI inside native shells. A hosted website, cloud synchronization, biometric login and full database encryption are outside this preview.
+
+# Earlier release · 0.6.0
 
 ## Changes in 0.6.0
 

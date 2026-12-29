@@ -42,30 +42,30 @@ export default memo(function Terrain() {
           <path
             d="M40 0H0V40"
             fill="none"
-            stroke="#6c9ddd"
+            stroke="#999999"
             strokeOpacity=".23"
           />
         </pattern>
       </defs>
       <g mask="url(#mask)">
         <rect width="600" height="240" fill="url(#grid)" />
-        <circle cx="415" cy="54" r="29" fill="#DFC77C" />
+        <circle cx="415" cy="54" r="29" fill="#e32929" />
         <circle
           cx="415"
           cy="54"
           r="37"
           fill="none"
-          stroke="#DFC77C"
+          stroke="#e32929"
           opacity=".35"
         />
         {paths.map((p, j) => (
           <path
             key={j}
             d={p + "V300H0Z"}
-            stroke={j < 5 ? "#dfc77c" : "#87b8f5"}
+            stroke={j < 5 ? "#e32929" : "#ffffff"}
             strokeOpacity={0.85 - j * 0.009}
             strokeWidth=".86"
-            fill="#122943"
+            fill="#111111"
           />
         ))}
       </g>

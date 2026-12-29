@@ -24,6 +24,7 @@ import {
   uid,
 } from "./model";
 import { LinkField } from "./LinkField";
+import { mobile } from "./store";
 import Attachments from "./Attachments";
 import {
   desktop,
@@ -443,6 +444,8 @@ export default function Editor({ initial }: { initial: Item }) {
       ].includes(i.id),
   );
   async function remove() {
+    if (mobile && i.trashed)
+      return notify("Use the PC for permanent deletion.");
     if (!i.trashed) {
       if (
         !(await ask(
@@ -1018,7 +1021,9 @@ export default function Editor({ initial }: { initial: Item }) {
           </div>
           {exists && (
             <div {...area("History")} className="stack">
-              {desktop && section === "History" && <Attachments owner={i.id} />}
+              {desktop && !mobile && section === "History" && (
+                <Attachments owner={i.id} />
+              )}
               <h3>Revision history</h3>
               {history.length === 0
                 ? "No earlier revisions"

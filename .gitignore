@@ -11,6 +11,15 @@ release/
 *.partial
 *.sealed
 *.msi
+*.apk
+*.idsig
+*.jks
+*.keystore
+*.p12
+*.pfx
+/mobile/out/
+/mobile/local.properties
+/mobile-preview.png
 *.wixpdb
 
 # Desktop smoke test captures

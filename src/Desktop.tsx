@@ -1,3 +1,4 @@
+import { mobile } from "./store";
 import { useEffect, useState } from "react";
 import { Maximize2, Minimize2 } from "lucide-react";
 import {
@@ -18,13 +19,13 @@ import { Icon } from "./ui";
 export function WindowButton() {
   const [full, state] = useState(true);
   useEffect(() => {
-    if (!desktop) return;
+    if (!desktop || mobile) return;
     const sync = () => call<boolean>("screenStatus").then(state).catch(fail);
     sync();
     window.addEventListener("resize", sync);
     return () => window.removeEventListener("resize", sync);
   }, []);
-  return desktop ? (
+  return desktop && !mobile ? (
     <Icon
       label={full ? "Exit full screen (F11)" : "Full screen (F11)"}
       onClick={() => call<boolean>("screen", !full).then(state).catch(fail)}

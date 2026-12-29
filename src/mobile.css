@@ -1,0 +1,208 @@
+.phoneNav {
+  display: none;
+}
+:root[data-mobile] .shell {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  padding: 0;
+  --pad: 12px;
+}
+:root[data-mobile] .shell > aside {
+  display: none;
+}
+:root[data-mobile] .body {
+  flex: 1;
+}
+:root[data-mobile] .phoneNav {
+  display: flex;
+  order: 2;
+  background: var(--rail);
+  padding: 8px 6px 10px;
+  gap: 2px;
+  border-radius: 26px 26px 0 0;
+}
+:root[data-mobile] .phoneNav button {
+  background: none;
+  border: 0;
+  font-size: 0.7rem;
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  flex: 1;
+  color: var(--muted);
+  padding: 5px;
+}
+:root[data-mobile] .phoneNav button[aria-pressed="true"] {
+  color: var(--txt);
+}
+:root[data-mobile] .phoneNav button[aria-pressed="true"] svg {
+  color: var(--gold);
+}
+:root[data-mobile] .phoneNav button:nth-child(3) {
+  background: var(--accent);
+  color: white;
+  border-radius: 40px;
+}
+:root[data-mobile] .phoneNav button svg {
+  width: 22px;
+  height: 22px;
+}
+:root[data-mobile] .top {
+  gap: 4px;
+  padding: 0 10px;
+  height: 56px;
+  min-height: 56px;
+}
+:root[data-mobile] .datehead {
+  display: flex;
+  flex: 1;
+  white-space: nowrap;
+}
+:root[data-mobile] .datehead small,
+:root[data-mobile] .top kbd,
+:root[data-mobile] .search span,
+:root[data-mobile] .datehead svg,
+:root[data-mobile] .identity span {
+  display: none;
+}
+:root[data-mobile] .shell .search {
+  min-width: 38px;
+  width: 38px;
+  height: 38px;
+  flex: none;
+  padding: 8px;
+  justify-content: center;
+}
+:root[data-mobile] .top button {
+  min-width: 36px;
+}
+:root[data-mobile] .heading {
+  margin: 0 0 14px;
+  gap: 10px;
+}
+:root[data-mobile] .heading .actions button {
+  font-size: 0.78rem;
+  padding: 8px 12px;
+}
+:root[data-mobile] .heading .actions button svg {
+  display: none;
+}
+:root[data-mobile] main {
+  padding: 6px var(--pad) 28px;
+}
+:root[data-mobile] .modal {
+  width: 100%;
+  max-width: 100vw;
+  max-height: 96dvh;
+  border-radius: 26px 26px 0 0;
+  align-self: end;
+  padding: 16px;
+}
+:root[data-mobile] .overlay {
+  padding: 0;
+}
+:root[data-mobile] .pinBar,
+:root[data-mobile] .pinBase {
+  padding: 12px;
+}
+:root[data-mobile] .pinWall .unlock {
+  gap: 8px;
+}
+:root[data-mobile] .pinDate {
+  max-width: 80vw;
+}
+:root[data-mobile] .pinBase {
+  font-size: 11px;
+}
+:root[data-mobile] .modal .fields,
+:root[data-mobile] .columns,
+:root[data-mobile] .bizGrid,
+:root[data-mobile] .fields {
+  grid-template-columns: minmax(0, 1fr);
+}
+:root[data-mobile] .actions,
+:root[data-mobile] .line,
+:root[data-mobile] .bizRow {
+  flex-wrap: wrap;
+}
+:root[data-mobile] .tabs {
+  max-width: 100%;
+  overflow: auto;
+  flex-wrap: nowrap;
+  scrollbar-width: none;
+}
+:root[data-mobile] .tabs button {
+  flex: none;
+  white-space: nowrap;
+}
+:root[data-mobile] .focusPage {
+  height: 100dvh;
+  overflow: auto;
+}
+:root[data-mobile] .captureGrid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+:root[data-mobile] .shell .content {
+  max-width: 100%;
+}
+:root[data-mobile] .modal .stack,
+:root[data-mobile] .stack > * {
+  min-width: 0;
+  max-width: 100%;
+}
+@media (max-width: 660px) {
+  .shell .overview,
+  .shell .overview.noContext,
+  .shell .lower,
+  .shell .context {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-column: auto;
+    grid-row: auto;
+    gap: 12px;
+  }
+  .shell .overview > *,
+  .shell .lower > * {
+    grid-column: 1;
+    grid-row: auto;
+  }
+  .shell .overview .scene {
+    min-height: 224px;
+  }
+  .shell .sceneClock {
+    font-size: 3.25rem;
+  }
+  .shell .overview .lower {
+    order: 3;
+  }
+  .shell .overview .context {
+    order: 4;
+  }
+  .shell .bizStats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .shell .panel header,
+  .shell .panel .line {
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .shell .content .heading h1 {
+    font-size: 1.65rem;
+  }
+  .shell .panel {
+    padding: 16px;
+  }
+  .shell .timerTile strong {
+    font-size: 2.6rem;
+  }
+  .shell .hero {
+    min-height: 0;
+  }
+  .shell .moduleList {
+    gap: 6px;
+  }
+  .shell .actions > * {
+    max-width: 100%;
+  }
+}

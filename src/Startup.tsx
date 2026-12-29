@@ -11,6 +11,7 @@ import {
 import { format, parseISO } from "date-fns";
 import { call, desktop, useApp, set, get, notify } from "./store";
 import { Panel } from "./ui";
+import { mobile } from "./store";
 import { WindowButton } from "./Desktop";
 export const digits = (s: string) => s.replace(/[^0-9]/g, "").slice(0, 4);
 type Login = { day: string; first: string; last: string; count: number };
@@ -153,7 +154,7 @@ function PinScreen({ onEnter }: { onEnter: () => void }) {
                 aria-label="Four-digit PIN"
                 autoComplete="off"
                 type="password"
-                inputMode="numeric"
+                inputMode={mobile ? "none" : "numeric"}
                 maxLength={4}
                 value={pin}
                 readOnly={busy}

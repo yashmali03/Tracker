@@ -16,7 +16,7 @@ static class Program
         try
         {
             if (smoke) root = Path.Combine(Path.GetTempPath(), "ArkSmoke-" + Guid.NewGuid()); using var access = new DailyAccess(root); var legacy = new StartupLock(root); if (!access.Configured && !legacy.Prompt()) return 0; using var store = new Store(root);
-            using var form = new ArkWindow { Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath), Text = "ARK OS", BackColor = Color.FromArgb(16, 31, 51), MinimumSize = new Size(650, 480), Size = new Size(1410, 900), StartPosition = FormStartPosition.CenterScreen };
+            using var form = new ArkWindow { Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath), Text = "ARK OS", BackColor = Color.Black, MinimumSize = new Size(650, 480), Size = new Size(1410, 900), StartPosition = FormStartPosition.CenterScreen };
             form.Size = new Size(Math.Min(form.Width, Screen.PrimaryScreen!.WorkingArea.Width), Math.Min(form.Height, Screen.PrimaryScreen.WorkingArea.Height));
             var view = new WebView2 { Dock = DockStyle.Fill, DefaultBackgroundColor = form.BackColor };
             form.Controls.Add(view);
@@ -49,7 +49,9 @@ static class Program
                     };
                     const string url = "https://ark.invalid/index.html";
                     bool activeSession = false;
-                    void Relock() { activeSession = false; access.Lock(); core.PostWebMessageAsJson("{\"id\":-2}"); }
+                    var mobile=new MobileSync(root,()=>access.Open,message=>form.BeginInvoke(()=>{if(access.Open&&!form.IsDisposed)core.PostWebMessageAsJson(message);}),smoke);
+                    form.FormClosed+=(_,_)=>mobile.Dispose();
+                    void Relock() { activeSession = false; access.Lock(); mobile.Stop(); core.PostWebMessageAsJson("{\"id\":-2}"); }
                     var midnight = new System.Windows.Forms.Timer { Interval = 1000 };
                     midnight.Tick += (_, _) => { if (activeSession && !access.Open) Relock(); };
                     midnight.Start(); form.FormClosed += (_, _) => midnight.Dispose();
@@ -75,7 +77,7 @@ static class Program
                             else if (op == "setupPin" || op == "unlock")
                             {
                                 var pin = msg["data"]!.GetValue<string>();
-                                value = await Task.Run(() => access.Unlock(pin, op == "setupPin")); activeSession = true;
+                                value = await Task.Run(() => access.Unlock(pin, op == "setupPin")); activeSession = true; mobile.Resume();
                             }
                             else if (!access.Open) { Relock(); throw new UnauthorizedAccessException("Please unlock ARK OS."); }
                             else if (op == "changePin")
@@ -83,6 +85,7 @@ static class Program
                                 var old = msg["data"]!["old"]!.GetValue<string>(); var pin = msg["data"]!["pin"]!.GetValue<string>();
                                 await Task.Run(() => access.Change(old, pin)); value = true;
                             }
+                            else if(op.StartsWith("sync",StringComparison.Ordinal)) value=mobile.Command(op,msg["data"]);
                             else if (op == "logins") value = access.History();
                             else if (op == "hotkey") value = form.Hotkey(msg["data"]!.GetValue<string>());
                             else if (op == "activeApp") value = ArkWindow.ActiveApp();
@@ -99,7 +102,7 @@ static class Program
                         catch (Exception ex) { if (!form.IsDisposed) core.PostWebMessageAsJson(JsonSerializer.Serialize(new { id, error = ex.Message })); }
                         finally { queue.Release(); }
                     };
-                    core.Navigate(url); if (smoke) await Smoke.Run(core, form);
+                    core.Navigate(url); if (smoke) await Smoke.Run(core, form,mobile);
                 }
                 catch (WebView2RuntimeNotFoundException ex) { if (smoke) File.WriteAllText("smoke.log", ex.ToString()); else ArkNotice.Show("WebView2 is required", "Install the Microsoft Edge WebView2 Runtime for Windows x64, then reopen ARK OS. For an offline PC use the Evergreen Standalone installer."); form.Close(); }
                 catch (Exception ex) { if (smoke) File.WriteAllText("smoke.log", ex.ToString()); else ArkNotice.Show("Couldn’t start ARK OS", ex.Message); form.Close(); }

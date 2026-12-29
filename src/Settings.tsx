@@ -1,3 +1,5 @@
+import { SyncPanel } from "./Sync";
+import { mobile } from "./store";
 import { ask } from "./Feedback";
 import { useEffect, useState } from "react";
 import {
@@ -23,7 +25,7 @@ export default function Settings() {
     [files, list] = useState<string[]>([]);
   const refresh = () => call<string[]>("list").then(list).catch(fail);
   useEffect(() => {
-    if (desktop) refresh();
+    if (desktop && !mobile) refresh();
   }, []);
   function field(
     key: keyof Pref,
@@ -52,11 +54,6 @@ export default function Settings() {
               <option key={s} value={s}>
                 {(
                   {
-                    "#c8fbf3": "Mint",
-                    "#6C9DDD": "Sky",
-                    "#DFC77C": "Sand",
-                    "#E0A52B": "Amber",
-                    "#8ED76D": "Green",
                     KeyJ: "J",
                     KeyY: "Y",
                     "0": "Sunday",
@@ -102,6 +99,7 @@ export default function Settings() {
       <Tabs
         values={[
           "General",
+          ...(desktop ? ["Devices"] : []),
           "Alerts & shortcuts",
           "Automation",
           "Privacy & data",
@@ -132,13 +130,6 @@ export default function Settings() {
                   "150",
                   "200",
                 ])}
-                {field("accent", "Accent", [
-                  "#c8fbf3",
-                  "#6C9DDD",
-                  "#DFC77C",
-                  "#E0A52B",
-                  "#8ED76D",
-                ])}
                 {toggle("briefHome", "Open Daily brief on startup")}
                 {toggle("dense", "Compact rows")}
                 {toggle("still", "Reduce motion")}
@@ -163,6 +154,7 @@ export default function Settings() {
                   "Carry unfinished scheduled tasks forward daily, excluding repeats and high priority. Due dates stay fixed.",
                 )}
                 {desktop &&
+                  !mobile &&
                   field(
                     "idle",
                     "Pause timer after idle minutes (0 off). Uses time since last Windows input only.",
@@ -171,6 +163,7 @@ export default function Settings() {
                     240,
                   )}
                 {desktop &&
+                  !mobile &&
                   field(
                     "autoLock",
                     "Lock after Windows inactivity (minutes, 0 off)",
@@ -189,6 +182,7 @@ export default function Settings() {
               <div className="stack">
                 {toggle("quiet", "Do not disturb")}
                 {desktop &&
+                  !mobile &&
                   toggle(
                     "background",
                     "Keep ARK OS in the tray when closed. Reopen to see reminders. Right-click the tray icon to quit.",
@@ -216,6 +210,7 @@ export default function Settings() {
                   Ctrl Shift + chosen key · Quick capture
                 </p>
                 {desktop &&
+                  !mobile &&
                   toggle("hotkey", "Enable capture while using other apps")}
                 {field("capture", "Capture key", ["Space", "KeyJ", "KeyY"])}
                 <button onClick={() => prefs({ capture: defaults.capture })}>
@@ -226,6 +221,7 @@ export default function Settings() {
           </>
         )}
       </div>
+      {tab === "Devices" && <SyncPanel />}
       {tab === "Automation" && <Rules />}
       {tab === "Privacy & data" && (
         <>
@@ -235,45 +231,51 @@ export default function Settings() {
               <p>
                 {items.length} records ·{" "}
                 {desktop
-                  ? "SQLite in %LOCALAPPDATA%\\ArkOS"
+                  ? mobile
+                    ? "SQLite on this phone"
+                    : "SQLite in %LOCALAPPDATA%\\ArkOS"
                   : "Browser preview only"}
                 . Live data, exports and ordinary backups are unencrypted. Use a
-                private Windows account.
+                private device account.
               </p>
-              <div className="actions">
-                {["JSON", "CSV", "Markdown", "ICS"].map((v) => (
-                  <button
-                    key={v}
-                    onClick={() => {
-                      if (desktop && ["Markdown", "JSON"].includes(v))
-                        call<string[]>("export")
-                          .then((rows) =>
-                            download(
-                              v,
-                              rows.map((r) => JSON.parse(r)),
-                            ),
-                          )
-                          .catch(fail);
-                      else download(v, items);
-                    }}
-                  >
-                    Export {v}
-                  </button>
-                ))}
-              </div>
-              <label>
-                Import ARK JSON or ICS
-                <input
-                  type="file"
-                  accept=".json,.ics"
-                  onChange={(e) => {
-                    const f = e.target.files?.[0];
-                    if (f) readFile(f).catch(fail);
-                    e.target.value = "";
-                  }}
-                />
-              </label>
-              {desktop && (
+              {!mobile && (
+                <>
+                  <div className="actions">
+                    {["JSON", "CSV", "Markdown", "ICS"].map((v) => (
+                      <button
+                        key={v}
+                        onClick={() => {
+                          if (desktop && ["Markdown", "JSON"].includes(v))
+                            call<string[]>("export")
+                              .then((rows) =>
+                                download(
+                                  v,
+                                  rows.map((r) => JSON.parse(r)),
+                                ),
+                              )
+                              .catch(fail);
+                          else download(v, items);
+                        }}
+                      >
+                        Export {v}
+                      </button>
+                    ))}
+                  </div>
+                  <label>
+                    Import ARK JSON or ICS
+                    <input
+                      type="file"
+                      accept=".json,.ics"
+                      onChange={(e) => {
+                        const f = e.target.files?.[0];
+                        if (f) readFile(f).catch(fail);
+                        e.target.value = "";
+                      }}
+                    />
+                  </label>
+                </>
+              )}
+              {desktop && !mobile && (
                 <>
                   <div className="actions">
                     <button onClick={() => call("folder").catch(fail)}>

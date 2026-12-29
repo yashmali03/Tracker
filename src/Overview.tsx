@@ -57,13 +57,13 @@ const Landscape = memo(function Landscape() {
         d={d + "V400Z"}
         fill={
           [
-            "#a2cecb",
-            "#81b5b3",
-            "#619b9a",
-            "#488281",
-            "#265b60",
-            "#153e44",
-            "#0e2b30",
+            "#bcbcbc",
+            "#999999",
+            "#747474",
+            "#545454",
+            "#353535",
+            "#202020",
+            "#111111",
           ][n]
         }
       />
@@ -77,11 +77,11 @@ const Landscape = memo(function Landscape() {
       aria-hidden
     >
       <linearGradient id="sky" x2="0" y2="1">
-        <stop stopColor="#9bdbdc" />
-        <stop offset=".48" stopColor="#fff6dc" />
+        <stop stopColor="#fafafa" />
+        <stop offset=".48" stopColor="#e8e8e8" />
       </linearGradient>
       <rect width="360" height="350" fill="url(#sky)" />
-      <circle cx="256" cy="86" r="36" fill="#ffffec" />
+      <circle cx="301" cy="116" r="26" fill="#e32929" />
       {layers}
     </svg>
   );
@@ -122,8 +122,12 @@ export function SessionCard({
     return () => clearInterval(h);
   }, [s?.start]);
   const used = s ? elapsed(s, t) : 0,
-    seconds = Math.ceil(
-      (s ? (s.duration ? s.duration - used : used) : p.minutes * 60000) / 1000,
+    seconds = Math.max(
+      0,
+      Math.ceil(
+        (s ? (s.duration ? s.duration - used : used) : p.minutes * 60000) /
+          1000,
+      ),
     );
   const start = () => {
     if (!s) {
@@ -227,7 +231,7 @@ export function Rings({ data }: { data: [string, number, number][] }) {
                     cx="80"
                     cy="80"
                     r={73 - n * 13}
-                    stroke={["var(--accent)", "#79dbe0", "#87b9f4"][n]}
+                    stroke={["var(--accent)", "#999999", "var(--txt)"][n]}
                     pathLength="100"
                     strokeDasharray={Math.min((a / b) * 100, 100) + " 100"}
                     strokeLinecap="round"

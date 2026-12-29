@@ -2,7 +2,7 @@ using Microsoft.Web.WebView2.Core;
 static class Smoke
 {
     public static int Result = 1;
-    public static async Task Run(CoreWebView2 core, Form window)
+    public static async Task Run(CoreWebView2 core, Form window,MobileSync mobile)
     {
         var log = Path.Combine(Environment.CurrentDirectory, "smoke.log");
         File.WriteAllText(log, "Starting WebView2 test\n");
@@ -74,21 +74,21 @@ static class Smoke
             using (var shot = File.Create("pin.png")) await core.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Png, shot);
             await Pin("2222", "Unlock"); await Wait("document.querySelector('.unlock [role=alert]')");
             await Pin("0731", "Unlock"); await Wait("!document.querySelector('.pinWall')");
-            await Wait("getComputedStyle(document.documentElement).getPropertyValue('--accent').trim()==='#c8fbf3' && document.querySelector('.landscape stop')?.getAttribute('stop-color')==='#9bdbdc'");
+            await Wait("getComputedStyle(document.documentElement).getPropertyValue('--accent').trim()==='#e32929' && document.querySelector('.landscape stop')?.getAttribute('stop-color')==='#fafafa'");
             await Click("Add task"); await Title("First task"); await Click("Save");
             await Wait("document.querySelector('.hero').innerText.includes('First task')");
             await Click("Complete"); await Wait("document.querySelector('.hero').innerText.includes('Set your focus')");
             await Click("Notes"); await Click("New note"); await Title("Persisted note");
             await Task.Delay(1300); await Click("Close");
-            await Wait("document.body.innerText.includes('Persisted note')");
+            await Wait("document.body.textContent.includes('Persisted note')");
             core.Reload(); await Task.Delay(500); await Pin("0731", "Unlock"); await Wait("document.querySelector('.hero')");
-            await Click("Notes"); await Wait("document.body.innerText.includes('Persisted note')");
-            await Click("Tasks"); await Click("Completed"); await Wait("document.body.innerText.includes('First task')");
+            await Click("Notes"); await Wait("document.body.textContent.includes('Persisted note')");
+            await Click("Tasks"); await Click("Completed"); await Wait("document.body.textContent.includes('First task')");
             await Click("Focus"); await Click("Stopwatch"); await Click("Start");
             await Task.Delay(1100); await Click("Pause"); await Click("Save session");
-            await Wait("document.querySelector('h1')?.innerText==='Time Tracker' && document.body.innerText.includes('Stopwatch')");
+            await Wait("document.querySelector('h1')?.innerText==='Time Tracker' && document.body.textContent.includes('Stopwatch')");
             await Click("Calendar"); await Click("New event"); await Title("Planning block"); await Click("Save");
-            await Wait("document.body.innerText.includes('Planning block')");
+            await Wait("document.body.textContent.includes('Planning block')");
             await Click("Timeline"); await Wait("document.querySelector('.blocktime')");
             await core.ExecuteScriptAsync("window.dispatchEvent(new KeyboardEvent('keydown',{key:'k',ctrlKey:true}))");
             await Wait("document.querySelector('[aria-label=Search]')"); await Click("Close");
@@ -102,26 +102,26 @@ static class Smoke
                 if (page == "Daily brief") {
  await Wait("document.querySelector('.rhythm')");
  using(var brief=File.Create("brief.png")) await core.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Png,brief);
- await Click("Ask ARK"); await Click("Waiting on"); await Wait("document.body.innerText.includes('Waiting on others')");
+ await Click("Ask ARK"); await Click("Waiting on"); await Wait("document.body.textContent.includes('Waiting on others')");
  await Click("Rewind"); await Wait("document.querySelectorAll('.reel button').length>=365");
- await Click("Library"); await Wait("document.body.innerText.includes('Sleep')");
- await Click("Connections"); await Wait("document.body.innerText.includes('Explore records')");
+ await Click("Library"); await Wait("document.body.textContent.includes('Sleep')");
+ await Click("Connections"); await Wait("document.body.textContent.includes('Explore records')");
  }
  if (page == "Analytics")
                 {
                     await core.ExecuteScriptAsync("document.querySelector('[aria-label=\\\"Chart name\\\"]').closest('details').open=true");
                     await core.ExecuteScriptAsync("(()=>{const el=document.querySelector('[aria-label=\\\"Chart name\\\"]');Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(el,'Weekly hours');el.dispatchEvent(new Event('input',{bubbles:true}))})()");
-                    await Click("Save chart"); await Wait("document.body.innerText.includes('Weekly hours')");
+                    await Click("Save chart"); await Wait("document.body.textContent.includes('Weekly hours')");
                 }
             }
             var timing = await core.ExecuteScriptAsync("({clicks:samples.length,meanTwoFramesMs:Math.round(samples.reduce((x,y)=>x+y,0)/samples.length),frameCount:frames.length,meanFrameMs:Math.round(frames.reduce((x,y)=>x+y,0)/frames.length)})");
             File.AppendAllText(log, "Navigation sample " + timing + Environment.NewLine);
-            await Click("Alerts & shortcuts"); await Wait("document.body.innerText.includes('Capture key')");
-            await Click("Automation"); await Wait("document.body.innerText.includes('Task rules')");
-            await Click("Privacy & data"); await Wait("document.body.innerText.includes('Back up now')");
-            await Wait("document.body.innerText.includes('3 unlocks')");
+            await Click("Devices"); await Wait("document.querySelector('.syncPanel')"); await Click("Alerts & shortcuts"); await Wait("document.body.textContent.includes('Capture key')");
+            await Click("Automation"); await Wait("document.body.textContent.includes('Task rules')");
+            await Click("Privacy & data"); await Wait("document.body.textContent.includes('Back up now')");
+            await Wait("document.body.textContent.includes('3 unlocks')");
             await core.ExecuteScriptAsync("document.querySelectorAll('main input[type=password]').forEach((t,i)=>{Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(t,['0731','8064','8064'][i]);t.dispatchEvent(new Event('input',{bubbles:true}))})");
-            await Click("Change PIN"); await Wait("document.body.innerText.includes('PIN changed')");
+            await Click("Change PIN"); await Wait("document.body.textContent.includes('PIN changed')");
             await Click("Back up now"); await Wait("document.querySelector('.snapshots')?.textContent.includes('manual-')");
             await Click("Protected backup"); await Fill("Backup password", "temporary test phrase"); await Fill("Confirm backup password", "temporary test phrase"); await Click("Create backup"); await Wait("document.querySelector('.snapshots')?.textContent.includes('.ark')");
             await Wait("!document.querySelector('[role=dialog]')");
@@ -144,9 +144,9 @@ static class Smoke
             await Click("Settings"); await Wait("document.querySelector('main select')?.querySelector('option[value=Dark]')");
             await core.ExecuteScriptAsync("(()=>{const theme=document.querySelector('main select');theme.value='Dark';theme.dispatchEvent(new Event('change',{bubbles:true}))})()");
             await Wait("document.documentElement.dataset.theme==='Dark'");
-            await Click("Life Tracker"); await Click("Ledger"); await Wait("document.body.innerText.includes('Record transaction')");
-            await Click("Projects"); await Click("New project"); await Title("Desktop QA"); await Click("Save"); await Wait("document.body.innerText.includes('Desktop QA')");
-            await Click("Habits"); await Click("New habit"); await Title("Read"); await Click("Save"); await Click("Check in"); await Wait("document.body.innerText.includes('1 day streak')");
+            await Click("Life Tracker"); await Click("Ledger"); await Wait("document.body.textContent.includes('Record transaction')");
+            await Click("Projects"); await Click("New project"); await Title("Desktop QA"); await Click("Save"); await Wait("document.body.textContent.includes('Desktop QA')");
+            await Click("Habits"); await Click("New habit"); await Title("Read"); await Click("Save"); await Click("Check in"); await Wait("document.body.textContent.includes('1 day streak')");
             await Click("Journal"); await Click("New journal"); await Click("Gratitude"); await Title("Journal QA"); await Click("Save");
             await Click("Notes"); await Click("New note"); await Title("Table QA"); await Click("Table"); await Wait("document.querySelector('.tiptap table')"); await Task.Delay(900); await Click("Close");
             await Click("Command Center"); await Click("Quick capture"); await Wait("document.querySelector('[aria-label=\\\"Quick entry\\\"]')"); await Click("More details"); await Title("Weekly plan");
@@ -169,25 +169,27 @@ static class Smoke
             await core.ExecuteScriptAsync("document.querySelector('[role=alertdialog] .primary').click()");
             await Wait("document.querySelector('.arkToast')?.innerText.includes('Task moved to bin') && !document.querySelector('[role=dialog]')");
             await Click("Dismiss message"); await Wait("!document.querySelector('.arkToast')");
- await Click("Archive"); await Wait("document.body.innerText.includes('Recycle bin') && document.body.innerText.includes('Keep this draft')");
+ await Click("Archive"); await Wait("document.body.textContent.includes('Recycle bin') && document.body.textContent.includes('Keep this draft')");
  await Click("Restore");await Wait("document.querySelector('.arkToast')?.innerText.includes('Restored')");
             await Click("CEO Office"); await Click("New objective"); await Title("Expand distribution");
             await Fill("Current result", "6"); await Fill("Target", "10"); await Fill("Owner", "Operations"); await Click("Save");
-            await Wait("document.querySelector('main').innerText.includes('Expand distribution')");
+            await Wait("document.querySelector('main').textContent.includes('Expand distribution')");
             await Click("Risk"); await Click("New risk"); await Title("Supplier delays"); await Fill("Likelihood (1–5)", "4"); await Fill("Impact (1–5)", "5"); await Click("Save");
-            await Wait("document.body.innerText.includes('20 / 25')");
+            await Wait("document.body.textContent.includes('20 / 25')");
             await Click("Briefing"); await Task.Delay(2800); using (var shot = File.Create("office.png")) await core.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Png, shot);
-            await Click("Budget"); await Click("Company"); await Click("Outlook"); await Click("Add record"); await Title("Reserve asset"); await Fill("Amount","145"); await Click("Save"); await Wait("document.body.innerText.includes('Reserve asset')"); await Click("Overview"); await Click("Set limit"); await Title("Operations"); await Fill("Amount", "25000"); await Click("Save");
-            await Wait("document.querySelector('main').innerText.includes('Operations')");
+            await Click("Budget"); await Click("Company"); await Click("Outlook"); await Click("Add record"); await Title("Reserve asset"); await Fill("Amount","145"); await Click("Save"); await Wait("document.body.textContent.includes('Reserve asset')"); await Click("Overview"); await Click("Set limit"); await Title("Operations"); await Fill("Amount", "25000"); await Click("Save");
+            await Wait("document.querySelector('main').textContent.includes('Operations')");
             await Click("Add expense"); await Title("Supplies"); await Fill("Amount", "1250"); await Fill("Category", "Operations"); await Click("Save");
-            await Wait("document.querySelector('main').innerText.includes('5% used')");
-            await Click("Personal"); await Wait("!document.querySelector('main').innerText.includes('Supplies')"); await Click("Company");
+            await Wait("document.querySelector('main').textContent.includes('5% used')");
+            await Click("Personal"); await Wait("!document.querySelector('main').textContent.includes('Supplies')"); await Click("Company");
             await Task.Delay(2600); using (var shot = File.Create("budget.png")) await core.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Png, shot);
             await Click("Monthly plan"); await Click("Transactions"); await Click("Bills & savings"); await Click("Year & forecast");
-            await Wait("document.body.innerText.includes('Estimated closing balance')");
-            await Click("CEO Office"); await Wait("document.body.innerText.includes('Supplier delays')");
+            await Wait("document.body.textContent.includes('Estimated closing balance')");
+            await Click("CEO Office"); await Wait("document.body.textContent.includes('Supplier delays')");
             await Click("Save board brief"); await Wait("document.querySelector('.tiptap')?.innerText.includes('Expand distribution')");
             await Click("Close");
+            await SyncChecks.Run(mobile);
+            File.AppendAllText(log,"PASS TLS pairing, token checks, reconnect, push, pull and revocation\n");
             File.AppendAllText(log, "PASS native desktop smoke test"); Result = 0;
         }
         catch (Exception ex) { File.AppendAllText(log, ex.ToString()); await core.ExecuteScriptAsync("delete document.body.dataset.dirty"); }

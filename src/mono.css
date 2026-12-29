@@ -1,0 +1,307 @@
+:root,
+:root[data-theme="Dark"],
+:root[data-theme="System"],
+.pinWall {
+  --bg: #000;
+  --rail: #141414;
+  --panel: #1b1b1b;
+  --line: #343434;
+  --input: #101010;
+  --hover: #2c2c2c;
+  --txt: #fafafa;
+  --muted: #b6b6b6;
+  --accent: #e32929;
+  --blue: var(--txt);
+  --green: var(--txt);
+  --gold: #ff7474;
+  --tone: var(--hover);
+  --edge: var(--muted);
+  --display: "Doto Variable", monospace;
+  --label: "Cascadia Mono", "Roboto Mono", monospace;
+  color-scheme: dark;
+}
+:root[data-theme="Light"] {
+  --bg: #ededed;
+  --rail: #fafafa;
+  --panel: #fff;
+  --input: #f4f4f4;
+  --line: #ddd;
+  --hover: #e5e5e5;
+  --txt: #101010;
+  --muted: #565656;
+  --gold: #b21212;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: light) {
+  :root[data-theme="System"] {
+    --bg: #ededed;
+    --rail: #fafafa;
+    --panel: #fff;
+    --input: #f4f4f4;
+    --line: #ddd;
+    --hover: #e5e5e5;
+    --txt: #101010;
+    --muted: #565656;
+    --gold: #b21212;
+    color-scheme: light;
+  }
+}
+body {
+  background: var(--bg);
+  color: var(--txt);
+  font-weight: 470;
+}
+body .shell .panel,
+body .shell .bizStats > *,
+body .scene,
+body .modal,
+body .focusPage .stack {
+  border-radius: 28px;
+  border: 0;
+  box-shadow: none;
+}
+body .shell .heading h1,
+body .pinBar span,
+.pinWall .unlock h2,
+body .brand span,
+.focusPage .clock,
+.timerTile strong,
+.sceneClock,
+.ringBox strong,
+.totals > span,
+.shell .bizStats strong,
+.rhythm h2 {
+  font-family: var(--display);
+  font-weight: 850;
+  letter-spacing: -0.045em;
+  font-variant-numeric: tabular-nums;
+}
+body .shell .heading h1 {
+  font-size: clamp(1.75rem, 2.35vw, 2.7rem);
+  line-height: 1.1;
+}
+.shell .heading h1:after,
+.pinBar span:after {
+  content: "";
+  display: inline-block;
+  width: 0.25em;
+  height: 0.25em;
+  margin-left: 0.16em;
+  border-radius: 50%;
+  background: var(--accent);
+}
+body .shell .panel header h3,
+.shell .bizStats small,
+.sceneClock small,
+.sceneFoot,
+.pinDate,
+.moduleList h3,
+nav h4,
+.local,
+.top .datehead,
+.legend small,
+.totals small,
+.ringBox small {
+  font: 500 0.77rem/1.4 var(--label);
+  text-transform: uppercase;
+  letter-spacing: 0.065em;
+}
+body .shell .panel header h3 {
+  color: var(--txt);
+  font-size: 0.8rem;
+}
+body .brand svg path {
+  fill: var(--txt);
+}
+body .nav.chosen button:first-child,
+body .compact .nav.chosen button:first-child,
+body button.primary,
+body .primary:hover,
+body .grid7 .current span,
+body .weekstrip button[aria-pressed="true"],
+body mark,
+body .capture {
+  background: var(--accent);
+  color: white;
+  border-color: transparent;
+  box-shadow: none;
+}
+body .weekstrip button[aria-pressed="true"] small {
+  color: white;
+}
+body .compact .nav.chosen button:first-child,
+.shell .compact aside button,
+.shell .brand,
+.shell .nav button,
+.shell .icon {
+  border-radius: 100px;
+}
+body .compact .nav.chosen:before {
+  display: none;
+}
+body .shell .identity b,
+body .tabs button[aria-pressed="true"],
+:root[data-theme="Light"] body .tabs button[aria-pressed="true"] {
+  background: var(--txt);
+  color: var(--bg);
+  box-shadow: none;
+  border: 0;
+}
+body .shell .identity b {
+  font-family: var(--display);
+  font-size: 1.2rem;
+  font-weight: 900;
+}
+body .shell .tabs button[aria-pressed="true"],
+body .modal .tabs button[aria-pressed="true"],
+body .tabs button[aria-pressed="true"]:hover,
+body .focusPage .tabs button[aria-pressed="true"] {
+  background: var(--txt);
+  color: var(--bg) !important;
+  opacity: 1;
+}
+body .tabs,
+body .tabs button,
+.shell .search,
+body button.primary {
+  border-radius: 40px;
+}
+body .tabs {
+  background: var(--rail);
+  padding: 4px;
+}
+body .shell .search {
+  border: none;
+  background: var(--panel);
+}
+body .hero button.timerTile {
+  color: #111;
+  background: #f5f5f5;
+  border-radius: 22px;
+}
+body .timerTile i,
+body .sceneFoot svg {
+  color: #fff;
+  background: var(--accent);
+  border-radius: 100%;
+}
+body .timerTile strong {
+  font-size: 2.05rem;
+  font-weight: 900;
+}
+body .scene {
+  background: #eee;
+  color: #111;
+}
+body .sceneClock,
+:root[data-zoom="large"] body .sceneClock {
+  color: #080808;
+  font-weight: 900;
+  letter-spacing: -0.07em;
+  background: none;
+  line-height: 1;
+}
+body .sceneClock small {
+  color: #111;
+  font-size: 0.74rem;
+  letter-spacing: 0.015em;
+  margin-top: 6px;
+}
+body .sceneFoot {
+  background: #111;
+  color: #fff;
+  border-radius: 100px;
+  padding: 6px 8px 6px 16px;
+}
+body .scene:after {
+  position: absolute;
+  inset: 0;
+  content: "";
+  background: radial-gradient(circle, #0003 0.65px, transparent 0.9px) 0 0/4px
+    4px;
+  pointer-events: none;
+  z-index: -1;
+}
+body .legend span:nth-child(2) i {
+  background: #999;
+}
+body .legend span:last-child i {
+  background: var(--txt);
+}
+body .pinWall {
+  color: #fff;
+  background: #000;
+}
+body .pinEmblem {
+  border-radius: 50%;
+  background: #222;
+  color: white;
+}
+body .pinWall .pinCells span {
+  color: white;
+  border: 1px solid #333;
+  background: #181818;
+  border-radius: 50%;
+  width: 48px;
+  height: 48px;
+}
+body .pinCells:focus-within .cursor {
+  border-color: var(--accent);
+  box-shadow: none;
+}
+body .pinWall .keypad {
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+body .keypad button {
+  height: clamp(42px, 7vh, 66px);
+  aspect-ratio: 1;
+  padding: 0;
+  border-radius: 100%;
+  font-size: 1.5rem;
+  border: none;
+}
+body .keypad button:not(.primary) {
+  background: #212121;
+  color: #fff;
+}
+body .unlock [role="alert"] {
+  color: var(--gold);
+}
+body .ringBox strong {
+  position: relative;
+  max-width: 65px;
+}
+body .ringBox small {
+  text-transform: none;
+  font-size: 0.64rem;
+  letter-spacing: 0;
+}
+body .timerTile strong,
+body .sceneClock {
+  letter-spacing: 0;
+}
+.syncPanel {
+  max-width: 46rem;
+  overflow-wrap: anywhere;
+}
+.syncPanel pre {
+  white-space: pre-wrap;
+  max-height: 16rem;
+  overflow: auto;
+}
+.syncCode {
+  border-radius: 22px;
+  background: var(--input);
+  padding: 1.25rem;
+}
+.syncCode code {
+  display: block;
+  margin-top: 10px;
+  letter-spacing: 0.04em;
+  font-size: clamp(1rem, 2vw, 1.5rem);
+  user-select: all;
+}
+.syncPanel [role="alert"] {
+  color: var(--gold);
+}

@@ -198,7 +198,7 @@ export const defaults: Pref = {
   minutes: 25,
   week: 1,
   priority: "Normal",
-  accent: "#c8fbf3",
+  accent: "#e32929",
   pins: [],
   widgets: widgets.slice(0, 3),
   wide: ["Daily notes"],

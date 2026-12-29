@@ -1,3 +1,4 @@
+import { mobile } from "./store";
 import { entries, paused } from "./planning";
 import { WindowButton } from "./Desktop";
 import { useMemo, useEffect, useState } from "react";
@@ -92,7 +93,7 @@ export default function Focus() {
                 </option>
               ))}
             </select>
-            {desktop && (
+            {desktop && !mobile && (
               <label className="inline">
                 <input
                   type="checkbox"

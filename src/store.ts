@@ -15,8 +15,19 @@ type Bridge = {
   postMessage: (v: unknown) => void;
   addEventListener: (name: string, fn: (e: MessageEvent) => void) => void;
 };
-const bridge = (window as unknown as { chrome?: { webview?: Bridge } }).chrome
-  ?.webview;
+const android = (window as any).ArkNative as
+  { send: (msg: string) => void } | undefined;
+export const mobile = !!android;
+if (mobile) document.documentElement.dataset.mobile = "true";
+const bridge: Bridge | undefined = android
+  ? {
+      postMessage: (msg) => android.send(JSON.stringify(msg)),
+      addEventListener: (_, fn) => {
+        (window as any).arkReceive = (data: unknown) =>
+          fn({ data } as MessageEvent);
+      },
+    }
+  : (window as unknown as { chrome?: { webview?: Bridge } }).chrome?.webview;
 export const desktop = !!bridge;
 let serial = 0;
 const pending = new Map<
@@ -24,6 +35,17 @@ const pending = new Map<
   { ok: (v: unknown) => void; fail: (e: Error) => void }
 >();
 bridge?.addEventListener("message", ({ data: { id, value, error } }) => {
+  if (id === -4) {
+    window.dispatchEvent(new CustomEvent("ark-sync", { detail: value }));
+    return;
+  }
+  if (id === -5) {
+    if (get().modal && !get().editing) set({ modal: "" });
+    else if (!get().editing && get().page !== "Command Center")
+      go("Command Center");
+    else if (!get().editing) call("minimize");
+    return;
+  }
   if (id === -3) {
     window.dispatchEvent(new Event("ark-quit"));
     return;
