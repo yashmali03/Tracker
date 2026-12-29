@@ -1,0 +1,147 @@
+using Microsoft.Web.WebView2.Core;
+static class Smoke
+{
+    public static int Result = 1;
+    public static async Task Run(CoreWebView2 core, Form window)
+    {
+        var log = Path.Combine(Environment.CurrentDirectory, "smoke.log");
+        File.WriteAllText(log, "Starting WebView2 test\n");
+        async Task Wait(string js)
+        {
+            for (int i = 0; i < 80; i++)
+            {
+                if (await core.ExecuteScriptAsync("Boolean(" + js + ")") == "true") return;
+                await Task.Delay(125);
+            }
+            throw new Exception("Timeout: " + js + " " + await core.ExecuteScriptAsync("document.body.innerText"));
+        }
+        async Task Click(string label)
+        {
+            var js = $"Array.from(document.querySelectorAll('button')).find(b=>b.innerText.trim()==='{label}'||b.getAttribute('aria-label')==='{label}')";
+            await Wait(js); await core.ExecuteScriptAsync("(" + js + ").click()"); await Task.Delay(200);
+        }
+        async Task Title(string s)
+        {
+            await Wait("document.querySelector('[aria-label=Title]')");
+            await core.ExecuteScriptAsync("(()=>{let t=document.querySelector('[aria-label=Title]');Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(t,'" + s + "');t.dispatchEvent(new Event('input',{bubbles:true}))})()");
+        }
+        async Task Pin(string value, string label)
+        {
+            await Wait("document.querySelector('.pinCells input')");
+            await core.ExecuteScriptAsync("(()=>{let t=document.querySelector('.pinCells input');Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(t,'" + value + "');t.dispatchEvent(new Event('input',{bubbles:true}))})()");
+            await Task.Delay(90); await Click(label);
+        }
+        try
+        {
+            await Wait("document.querySelector('.pinCells input')");
+            await core.ExecuteScriptAsync("window.isolated=false;addEventListener('securitypolicyviolation',e=>{if(e.blockedURI.startsWith('https://offline-probe.invalid'))window.isolated=true});fetch('https://offline-probe.invalid').catch(()=>{})");
+            await Wait("window.isolated");
+            await Pin("0731", "Continue"); await Pin("0731", "Save PIN");
+            await Wait("document.querySelector('.hero')");
+            if (window.FormBorderStyle != FormBorderStyle.None || window.Bounds != Screen.FromControl(window).Bounds) throw new Exception("Not full screen on launch");
+            await Click("Exit full screen (F11)");
+            if (window.FormBorderStyle == FormBorderStyle.None) throw new Exception("Exit full screen failed");
+            await core.ExecuteScriptAsync("window.dispatchEvent(new KeyboardEvent('keydown',{key:'F11'}))");
+            await Task.Delay(300);
+            if (window.FormBorderStyle != FormBorderStyle.None) throw new Exception("F11 failed");
+            await core.ExecuteScriptAsync("window.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape'}))");
+            await Task.Delay(300);
+            if (window.FormBorderStyle == FormBorderStyle.None) throw new Exception("Escape failed");
+            window.ClientSize = new Size(1366, 768);
+            await Task.Delay(400);
+            using (var output = File.Create("dashboard.png")) await core.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Png, output);
+            window.ClientSize = new Size(1720, 960);
+            await Task.Delay(400);
+            using (var output = File.Create("wide.png")) await core.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Png, output);
+            window.ClientSize = new Size(880, 640);
+            await Task.Delay(300);
+            await Wait("document.querySelector('.compact')");
+            window.ClientSize = new Size(1366, 768);
+            await Task.Delay(300);
+            await Click("Lock workspace");
+            await Wait("document.querySelector('button[aria-label=Unlock]')");
+            using (var shot = File.Create("pin.png")) await core.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Png, shot);
+            await Pin("2222", "Unlock"); await Wait("document.querySelector('.unlock [role=alert]')");
+            await Pin("0731", "Unlock"); await Wait("!document.querySelector('.pinWall')");
+            await Click("Add task"); await Title("First task"); await Click("Save");
+            await Wait("document.querySelector('.hero').innerText.includes('First task')");
+            await Click("Complete"); await Wait("document.querySelector('.hero').innerText.includes('Set your focus')");
+            await Click("Notes"); await Click("New note"); await Title("Persisted note");
+            await Task.Delay(1300); await Click("Close");
+            await Wait("document.body.innerText.includes('Persisted note')");
+            core.Reload(); await Task.Delay(500); await Pin("0731", "Unlock"); await Wait("document.querySelector('.hero')");
+            await Click("Notes"); await Wait("document.body.innerText.includes('Persisted note')");
+            await Click("Tasks"); await Click("Completed"); await Wait("document.body.innerText.includes('First task')");
+            await Click("Focus"); await Click("Stopwatch"); await Click("Start");
+            await Task.Delay(1100); await Click("Pause"); await Click("Save session");
+            await Wait("document.querySelector('h1')?.innerText==='Time Tracker' && document.body.innerText.includes('Stopwatch')");
+            await Click("Calendar"); await Click("New event"); await Title("Planning block"); await Click("Save");
+            await Wait("document.body.innerText.includes('Planning block')");
+            await Click("Timeline"); await Wait("document.querySelector('.blocktime')");
+            await core.ExecuteScriptAsync("window.dispatchEvent(new KeyboardEvent('keydown',{key:'k',ctrlKey:true}))");
+            await Wait("document.querySelector('[aria-label=Search]')"); await Click("Close");
+            await core.ExecuteScriptAsync("window.samples=[];window.frames=[];let mark=0;document.addEventListener('click',()=>{let t=performance.now();requestAnimationFrame(()=>requestAnimationFrame(()=>samples.push(performance.now()-t)))},true);function frame(t){if(mark)frames.push(t-mark);mark=t;if(frames.length<500)requestAnimationFrame(frame)}requestAnimationFrame(frame)");
+            foreach (var page in new[] { "Calendar", "Today", "Habits", "Goals", "Projects", "Journal", "Knowledge Vault", "Life Tracker", "Time Tracker", "Analytics", "Review Center", "Archive", "Settings" })
+            {
+                await Click(page); await Wait($"document.querySelector('h1')?.innerText==='{page}'");
+            }
+            var timing = await core.ExecuteScriptAsync("({clicks:samples.length,meanTwoFramesMs:Math.round(samples.reduce((x,y)=>x+y,0)/samples.length),frameCount:frames.length,meanFrameMs:Math.round(frames.reduce((x,y)=>x+y,0)/frames.length)})");
+            File.AppendAllText(log, "Navigation sample " + timing + Environment.NewLine);
+            await Click("Alerts & shortcuts"); await Wait("document.body.innerText.includes('Capture key')");
+            await Click("Automation"); await Wait("document.body.innerText.includes('Task rules')");
+            await Click("Privacy & data"); await Wait("document.body.innerText.includes('Back up now')");
+            await Wait("document.body.innerText.includes('3 unlocks')");
+            await core.ExecuteScriptAsync("document.querySelectorAll('main input[type=password]').forEach((t,i)=>{Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(t,['0731','8064','8064'][i]);t.dispatchEvent(new Event('input',{bubbles:true}))})");
+            await Click("Change PIN"); await Wait("document.body.innerText.includes('PIN changed')");
+            await Click("Back up now"); await Wait("document.body.innerText.includes('manual-')");
+            await Click("General");
+            foreach (var scale in new[] { "150", "200", "100" })
+            {
+                await core.ExecuteScriptAsync("(()=>{const el=Array.from(document.querySelectorAll('select')).find(x=>x.parentElement.innerText.includes('Text scale'));el.value='" + scale + "';el.dispatchEvent(new Event('change',{bubbles:true}))})()");
+                await Wait($"document.documentElement.style.fontSize==='{scale}%'");
+                await Click("Command Center"); await Task.Delay(300);
+                var overflow = await core.ExecuteScriptAsync("document.querySelector('main').scrollWidth-document.querySelector('main').clientWidth");
+                if (overflow != "0") throw new Exception("Horizontal overflow at " + scale + "%");
+                File.AppendAllText(log, "Scale " + scale + "% horizontal overflow: " + overflow + " px\n");
+                if (scale == "200") { using var shot = File.Create("scale.png"); await core.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Png, shot); }
+                await Click("Settings"); await Wait("document.querySelector('main select')?.querySelector('option[value=Dark]')");
+            }
+            await core.ExecuteScriptAsync("(()=>{const theme=document.querySelector('main select');theme.value='Light';theme.dispatchEvent(new Event('change',{bubbles:true}))})()");
+            await Wait("document.documentElement.dataset.theme==='Light'");
+            await Task.Delay(400); core.Reload(); await Task.Delay(500); await Pin("8064", "Unlock"); await Wait("document.querySelector('.hero') && document.documentElement.dataset.theme==='Light'");
+            using (var shot = File.Create("light.png")) await core.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Png, shot);
+            await Click("Settings"); await Wait("document.querySelector('main select')?.querySelector('option[value=Dark]')");
+            await core.ExecuteScriptAsync("(()=>{const theme=document.querySelector('main select');theme.value='Dark';theme.dispatchEvent(new Event('change',{bubbles:true}))})()");
+            await Wait("document.documentElement.dataset.theme==='Dark'");
+            await Click("Life Tracker"); await Click("Ledger"); await Wait("document.body.innerText.includes('Record transaction')");
+            await Click("Projects"); await Click("New project"); await Title("Desktop QA"); await Click("Save"); await Wait("document.body.innerText.includes('Desktop QA')");
+            await Click("Habits"); await Click("New habit"); await Title("Read"); await Click("Save"); await Click("Check in"); await Wait("document.body.innerText.includes('1 day streak')");
+            await Click("Journal"); await Click("New journal"); await Click("Gratitude"); await Title("Journal QA"); await Click("Save");
+            await Click("Notes"); await Click("New note"); await Title("Table QA"); await Click("Table"); await Wait("document.querySelector('.tiptap table')"); await Task.Delay(900); await Click("Close");
+            await Click("Command Center"); await Click("Quick capture"); await Wait("document.querySelector('[aria-label=\\\"Quick entry\\\"]')"); await Click("More details"); await Title("Weekly plan");
+            using (var shot = File.Create("editor.png")) await core.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Png, shot);
+            await Click("Steps"); await Wait("document.querySelector('.steps')"); await Click("Schedule"); await Click("Links"); await Click("Details");
+            await Click("Save");
+            await Click("Tasks"); await Click("Completed");
+            await Wait("Array.from(document.querySelectorAll('button.name')).some(b=>b.innerText.includes('First task'))");
+            await core.ExecuteScriptAsync("Array.from(document.querySelectorAll('button.name')).find(b=>b.innerText.includes('First task')).click()");
+            await Click("Delete permanently");
+            await Wait("document.querySelector('[role=alertdialog]') && document.activeElement.innerText==='Cancel'");
+            using (var shot = File.Create("confirm.png")) await core.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Png, shot);
+            await Click("Cancel");
+            await Wait("!document.querySelector('[role=alertdialog]') && document.querySelector('[aria-label=Title]').value==='First task'");
+            await Title("Keep this draft"); window.Close();
+            await Wait("document.querySelector('[role=alertdialog]')?.innerText.includes('Discard and quit')");
+            await Click("Cancel"); await Wait("document.querySelector('[aria-label=Title]').value==='Keep this draft'");
+            await Click("Delete permanently");
+            await Wait("document.querySelector('[role=alertdialog] .primary')");
+            await core.ExecuteScriptAsync("document.querySelector('[role=alertdialog] .primary').click()");
+            await Wait("document.querySelector('.arkToast')?.innerText.includes('Task deleted') && !document.querySelector('[role=dialog]')");
+            await Click("Dismiss message"); await Wait("!document.querySelector('.arkToast')");
+            File.AppendAllText(log, "PASS native desktop smoke test"); Result = 0;
+        }
+        catch (Exception ex) { File.AppendAllText(log, ex.ToString()); await core.ExecuteScriptAsync("delete document.body.dataset.dirty"); }
+        window.Close();
+    }
+}
+

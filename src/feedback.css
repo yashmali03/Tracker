@@ -1,0 +1,135 @@
+.arkShade {
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  background: rgb(2 7 8 / 0.68);
+  backdrop-filter: blur(5px);
+}
+.arkQuestion,
+.toast.arkToast,
+.alert[role="status"] {
+  background: var(--panel);
+  color: var(--txt);
+  border: 1px solid var(--stroke);
+  box-shadow:
+    0 20px 64px #0004,
+    0 2px 6px #0002;
+  overflow-wrap: anywhere;
+}
+.arkQuestion {
+  position: fixed;
+  z-index: 1201;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  border-radius: 24px;
+  width: min(92vw, 27rem);
+  padding: 1.6rem;
+  max-height: 92vh;
+  overflow: auto;
+}
+.arkSymbol {
+  display: grid;
+  place-items: center;
+  background: var(--tone);
+  color: var(--blue);
+  width: 2.7rem;
+  height: 2.7rem;
+  border-radius: 15px;
+}
+.arkSymbol svg {
+  width: 1.35rem;
+  height: 1.35rem;
+}
+.arkQuestion.danger .arkSymbol {
+  color: #ffaba2;
+  background: #ff786923;
+}
+:root[data-theme="Light"] .arkQuestion.danger .arkSymbol {
+  color: #a7291c;
+}
+.arkQuestion h2 {
+  font-size: 1.25rem;
+  letter-spacing: -0.028em;
+  margin: 1rem 0 0.5rem;
+  line-height: 1.25;
+}
+.arkQuestion p {
+  color: var(--muted);
+  font-size: 0.93rem;
+  line-height: 1.55;
+  white-space: pre-line;
+  margin: 0;
+}
+.arkDecisions {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+  margin-top: 1.6rem;
+}
+.arkDecisions button {
+  border-radius: 99px;
+  padding: 0.66rem 1.15rem;
+  min-width: 6rem;
+}
+.arkDecisions button:first-child {
+  background: var(--soft);
+  border: 1px solid var(--stroke);
+}
+.arkQuestion.danger button.primary {
+  background: #ffa79d;
+  color: #351411;
+}
+.arkQuestion.danger button.primary:hover {
+  background: #ffbdb5;
+}
+.toast.arkToast {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  width: max-content;
+  max-width: min(90vw, 36rem);
+  border-radius: 18px;
+  padding: 0.7rem 0.8rem 0.7rem 1rem;
+  z-index: 1100;
+  font-size: 0.9rem;
+  pointer-events: auto;
+}
+.toast.arkToast > svg,
+.alert[role="status"] > svg {
+  color: var(--blue);
+  flex: none;
+}
+.toast.arkToast button {
+  padding: 0.35rem;
+  border-radius: 50%;
+  color: var(--muted);
+  background: var(--soft);
+}
+.toast.arkToast button:hover {
+  color: var(--txt);
+  background: var(--hover);
+}
+.alert[role="status"] {
+  border-radius: 20px;
+  max-width: min(90vw, 26rem);
+  bottom: auto;
+  top: 5.5rem;
+  z-index: 4;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .arkQuestion,
+  .arkShade,
+  .toast.arkToast {
+    animation: arkAppear 0.14s ease-out;
+  }
+  @keyframes arkAppear {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+}

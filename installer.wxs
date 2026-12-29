@@ -1,0 +1,15 @@
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+ <Package Name="ARK OS" Manufacturer="ARK OS" Version="0.3.1" UpgradeCode="2afdd536-9100-43b4-bcad-26e6f4e28742" Scope="perUser">
+  <MajorUpgrade DowngradeErrorMessage="A newer version of ARK OS is installed."/>
+  <MediaTemplate EmbedCab="yes" CompressionLevel="medium"/>
+  <StandardDirectory Id="LocalAppDataFolder"><Directory Id="ProgramsFolder" Name="Programs"><Directory Id="INSTALLFOLDER" Name="ARK OS"/></Directory></StandardDirectory>
+  <StandardDirectory Id="ProgramMenuFolder">
+   <Component Id="Menu" Guid="e914bdb8-c9ef-4020-aec7-99d60e373c9b">
+    <Shortcut Id="ArkMenu" Name="ARK OS" Target="[INSTALLFOLDER]Ark.exe" WorkingDirectory="INSTALLFOLDER"/>
+    <RegistryValue Root="HKCU" Key="Software\ArkOS" Name="Installed" Type="integer" Value="1" KeyPath="yes"/>
+   </Component>
+  </StandardDirectory>
+  <ComponentGroup Id="Payload" Directory="INSTALLFOLDER"><Files Include="release\app\**"/></ComponentGroup>
+  <Feature Id="Main"><ComponentGroupRef Id="Payload"/><ComponentRef Id="Menu"/></Feature>
+ </Package>
+</Wix>

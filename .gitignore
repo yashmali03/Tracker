@@ -1,0 +1,19 @@
+node_modules/
+dist/
+bin/
+obj/
+release/
+*.log
+.tools/
+*.sqlite*
+*.msi
+*.wixpdb
+
+# Desktop smoke test captures
+/confirm.png
+/dashboard.png
+/editor.png
+/light.png
+/pin.png
+/scale.png
+/wide.png

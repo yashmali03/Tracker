@@ -1,0 +1,65 @@
+# ARK OS 0.3.1 · Windows preview
+
+The Windows build opens full screen and now requires a four-digit PIN. Save a manual backup in your existing app and quit it completely before upgrading. Never open the migrated database with an older build. This release has outstanding validation and feature gaps, detailed below.
+
+## What's new in 0.3.1
+
+- Feedback.tsx and feedback.css provide app-owned confirmations, validation messages and dismissible toasts. Confirmations focus Cancel and automatically cancel on lock. Delete identifies the record and explains which data will be removed.
+- Replaced browser prompts for record editing, import, restore, bulk updates, rule application, folder moves, attachments, ledger and tracker changes. An unsaved editor now asks for confirmation in ARK OS when quitting. Program.cs disables default WebView script dialogs. ArkNotice.cs provides a local fallback for startup errors and older passphrases.
+- Reminders.tsx displays reminders in ARK OS only. Tray mode keeps the app running quietly. Open the window to see pending alerts. Operating-system file pickers and installer dialogs remain native.
+
+## What's new in 0.3.0
+
+- host/DailyAccess.cs, AccessChecks.cs, Program.cs, src/Startup.tsx, Desktop.tsx, store.ts, Settings.tsx, pin.css and main.tsx implement enrollment, daily login history, launch and date-change locks, manual locking, PIN changes and increasing retry delays. The first successful access on each local day creates one record. Later unlocks update that record. The host denies planner calls while locked. Login state is separate from planner backups. Anyone with filesystem access can still read unencrypted files.
+- EditorTabs.tsx, Editor.tsx and polish.css replace the task disclosure list with keyboard-accessible Details, Schedule, Steps, Links and Files & history sections. The last section appears on saved records. Shared tabs, inputs, action buttons, focus styles and expandable panels apply across the app. SearchHit.tsx adds highlighted content snippets. The editor keeps actions visible while fields scroll.
+- host/004.sql and Store.cs separate current and historical rich documents from record metadata. Notes, reviews and journals load formatted content on demand. Queries for revision history and full JSON and Markdown exports reconstruct it.
+- model.ts, transfer.ts, Overview.tsx, Workspace.tsx, Timeline.tsx and Report.tsx split overnight event minutes across local dates and extend calendar interchange. Project capacity, per-person daily estimates, manual ledger clearing, statement net-change comparison, assignee rules and activity charts by measure and project are available in Workspace.tsx, Ledger.tsx, Rules.tsx and Report.tsx.
+
+## Phase 1 · Desktop and storage
+
+- Changed host/ArkWindow.cs, Program.cs, Store.cs, Checks.cs, 003.sql, src/main.tsx, Desktop.tsx, mint.css, Overview.tsx and Dashboard.tsx. The app opens borderless on the current monitor. F11 toggles window mode, Escape dismisses dialogs first, and the toolbar restores the title bar. The ARK symbol opens the labeled module grid.
+- Charcoal and mint surfaces, locally bundled Manrope, new sizing, a compact rail, live clock, one-click timer, measured daily progress, weekly scheduling and named layouts replace the previous dashboard. The mountain scene is a local SVG. No sample activity is included.
+- Version 3 moves per-date tracking values to SQLite tracking rows. Additional note and subtask relationships use indexed links. The old schema is backed up and upgraded automatically.
+- Native checks construct a schema 2 database, migrate it, restore a schema 2 backup, then verify current backups, attachment recovery, double restore, failed-batch rollback, index updates, duplicate writes, startup lock and database reopen. Tests use disposable data.
+- Checks.cs also migrates a schema 3 note and its earlier revision, tests metadata-only saves and verifies deletion. Remaining work includes a non-Windows host, further revision normalization and profiling very large plain-text datasets. Text and tracker data still load into memory. This build uses .NET 10 and WebView2, not Tauri.
+
+## Phase 2 · Tasks, schedule and capture
+
+- Changed model.ts, transfer.ts, ui.tsx, Editor.tsx, TaskTools.tsx, Capture.tsx, LongList.tsx, Timeline.tsx and Workspace.tsx. Added distinct scheduled dates, nested parent links, task splitting, stored filters, overdue warnings, daily limit prompts, opt-in rollover, title highlights, fast capture, virtual scrolling and accessible paging.
+- Timed events retain IANA zones and display local starts. Date exceptions, count limits and weekly weekday sets augment recurrence. Basic ICS round trips cover TZID, EXDATE, BYDAY, COUNT and all-day dates. Calendar smoke checks cover creation and timeline navigation.
+- Imports retain UIDs, same-time RDATE, date-level detached overrides, selected monthly BYSETPOS patterns, alarms and X-properties. Reimport skips matching event identities. Alarms are retained for interchange. Use ARK reminders for live alerts. Full RFC 5545 support, arbitrary custom VTIMEZONE rules, same-day multiple start times, exact daylight-saving transitions and high-volume series performance remain open. External calendar edits do not synchronize. Test against your calendar provider before relying on round trips.
+
+## Phase 3 · Planning and execution
+
+- Changed planning.ts, Focus.tsx, Desktop.tsx, Settings.tsx, Report.tsx and Workspace.tsx. Added goal totals from tasks, habit check-ins, milestones and minutes, project workload over seven days, habit grace rules, opt-in idle pause and day-boundary splits for newly recorded sessions. Break completion can trigger a generic alert.
+- Automated coverage includes paused segments, local midnight, habit rest days and grace, goal exclusions, rollovers, linked projects, and a desktop stopwatch session saved to Time Tracker.
+- Session splitting relies on the system clock. Previous-version timers lack pause histories. Automatic goal completion is intentionally separate from tracking progress. The workload chart is an estimate from recorded task effort. Project capacity is a daily minute budget. Assignees are local labels, with no shared accounts, individual work calendars or automatic resource leveling. Earlier completion and timer state cannot always be reconstructed.
+
+## Phase 4 · Notes and personal tracking
+
+- Changed Editor.tsx, Folders.tsx, LinkField.tsx, Ledger.tsx, planning.ts, model.ts, Workspace.tsx and transfer.ts. Added local inline images, editable tables, Markdown insertion and export, slash-separated notebook folders with bulk moves, multiple related notes, journal prompts, multiple readings per date and a personal income/expense ledger. Currency totals remain separate. INR is the initial editable currency.
+- Tests cover malformed nested content, bad tracker structures, signed ledger values, multiple readings, missing versus zero, autosave and reload, table insertion, journal prompts, habit check-in and navigation to the ledger.
+- Markdown support uses Tiptap's conversion rules and does not guarantee lossless HTML, extensions or third-party embeds. Folder paths are derived from notes. The ledger supports manual reconciliation for one month and currency. Statement imports, bank connectivity and historical reconciliation snapshots are unavailable. The PIN is an application lock. Files and backups are unencrypted.
+
+## Phase 5 · Insights and automation
+
+- Changed Rules.tsx, Reminders.tsx, Desktop.tsx, ArkWindow.cs, Report.tsx, Settings.tsx and Dashboard.tsx. Added ordered task rules, tracker chart choices, named dashboard layouts, opt-in Windows capture shortcuts, optional background tray operation and timestamp-based idle detection.
+- Tests cover rule precedence and opt-outs, tracker math, custom layouts through the existing preferences mechanism and navigation to settings sections. Tray behavior under different policies and global shortcut collisions require broader interactive validation.
+- Rules support text conditions and priority, assignee, project or stage assignments. Charts support numeric trackers and activity measures. There is no general-purpose scripting engine, arbitrary chart query builder, AI model runtime or service that runs after fully quitting. AI was optional in the original brief. Background reminders require the process to remain running.
+
+## Phase 6 · Validation and delivery
+
+- Files include tests/core.test.tsx, tests/upgrade.test.tsx, host/Smoke.cs, Benchmark.cs, Checks.cs, installer.wxs, build.ps1, verify-package.ps1, README.md and ARCHITECTURE.md.
+- The frontend suite passed 44 tests across four files including tests/release.test.tsx and tests/feedback.test.tsx with TZ set to America/New_York. TypeScript and production bundling passed. Vite reports a size warning for the lazily loaded writing editor.
+- The desktop test checks the native full-screen bounds, visible exit control, F11 and Escape handling, 1366 × 768, 1720 × 960 and 880 × 640 test windows, text scaling at 100%, 150% and 200%, theme persistence, quick capture, command palette, calendar, writing, tasks, sessions, tracker, journal, backup and navigation. Key events are dispatched by the test harness. Text scaling checks measure horizontal overflow on Command Center, not every view or Windows DPI combination.
+- The benchmark uses 10,000 tasks, 5,000 notes, 2,000 events, 500 projects and 25 habits with three years of daily values. See the release checks below. Database measurements exclude UI layout, startup and rendering.
+- tests/durability.mjs opens the real migrations in a disposable SQLite database, interrupts a WAL writer with pending changes and checks integrity, the search index and rollback. This passed. It does not simulate physical power loss. Automated axe checks cover the editor tab and checklist fixture with color contrast excluded. The desktop test includes a blocked external fetch through the document policy. A full traffic audit of the runtime is outstanding.
+- Remaining production checks include clean-machine offline install, real upgrade and uninstall, WebView2 provisioning on bare Windows images, manual screen-reader and high-DPI testing, tray behavior and shortcut conflicts, sustained performance and trusted signing. No trusted code-signing certificate was available. The installer was not run over the current installation.
+
+### Release checks
+
+All three native checks returned exit code 0 against release/app/Ark.exe version 0.3.1. PIN checks covered invalid lengths, leading zeros, failed attempts, retry delay, duplicate enrollment, current-PIN verification, PIN change, local year rollover, restart and single-row daily accounting. The WebView test also changed the PIN in Settings and used the new value after reloading.
+
+The desktop test opened the new deletion dialog, verified Cancel had focus, cancelled deletion and quitting, checked that a draft survived, deleted the disposable task and dismissed its in-app toast. Frontend checks covered Escape, return focus, duplicate dialogs, locking and validation messages.
+
+Command Center had no horizontal overflow at the three tested scales. A small navigation sample measured a 17 ms average frame interval over 187 frames and a 26 ms mean time to a second animation callback after 13 clicks. These measurements exclude full data rendering under heavy load. The synthetic database benchmark inserted 17,525 records in 27,536 ms, read them in 308 ms and returned 34 search results in 82 ms during concurrent packaging. WiX extraction and SHA-256 comparison verified all 500 packaged files against release/app.

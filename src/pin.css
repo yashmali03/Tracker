@@ -1,0 +1,173 @@
+.pinWall {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  overflow: auto;
+  background: #141717;
+  color: #f3f8f7;
+  font:
+    500 15px/1.45 "Manrope Variable",
+    sans-serif;
+  --muted: #b8c6c3;
+  --panel: #242a29;
+  --txt: #f3f8f7;
+  --input: #121515;
+  --accent: #c8fbf3;
+  --blue: #c8fbf3;
+  --hover: #32413f;
+  --line: #384240;
+}
+.pinBar,
+.pinBar span,
+.pinBase {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+}
+.pinBar {
+  justify-content: space-between;
+  padding: 20px 30px;
+}
+.pinBar span {
+  font-size: 17px;
+  letter-spacing: 0.14em;
+  font-weight: 720;
+}
+.pinBar svg,
+.pinBase svg {
+  color: var(--accent);
+}
+.pinBase {
+  justify-content: center;
+  color: var(--muted);
+  font-size: 13px;
+  padding: 18px;
+}
+.unlock {
+  max-width: 94vw;
+  text-align: center;
+  place-self: center;
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  padding: 12px;
+}
+.pinDate {
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 540;
+}
+.pinEmblem {
+  width: 58px;
+  height: 58px;
+  border-radius: 19px;
+  color: #bbf5ec;
+  background: #243633;
+  display: grid;
+  place-items: center;
+  margin: 8px 0 4px;
+}
+.pinEmblem svg.lucide {
+  width: 26px;
+  height: 26px;
+}
+.unlock h2 {
+  font-size: 30px;
+  line-height: 1.23;
+  letter-spacing: -1px;
+}
+.unlock [role="alert"] {
+  color: #f7ce85;
+  max-width: 340px;
+}
+.pinCells {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  margin: 12px 0;
+}
+.pinCells input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  height: 100%;
+  width: 100%;
+  opacity: 0;
+  cursor: text;
+}
+.pinCells span {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 61px;
+  font-size: 16px;
+  border: 1px solid #45514f;
+  background: #1d2322;
+  color: var(--accent);
+  border-radius: 15px;
+}
+.pinCells:focus-within .cursor {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px #c8fbf321;
+}
+.keypad {
+  display: grid;
+  grid-template-columns: repeat(3, 84px);
+  gap: 9px;
+  margin-bottom: 6px;
+}
+.keypad button {
+  height: 52px;
+  font-size: 20px;
+  border-radius: 16px;
+  font-weight: 570;
+}
+.keypad button svg {
+  width: 21px;
+  height: 21px;
+}
+.unlock small {
+  font-size: 13px;
+}
+@media (max-height: 735px) {
+  .pinEmblem {
+    display: none;
+  }
+  .keypad button {
+    height: 44px;
+  }
+  .pinBar,
+  .pinBase {
+    padding: 12px 22px;
+  }
+  .unlock {
+    gap: 6px;
+  }
+  .pinCells span {
+    height: 47px;
+  }
+}
+@media (max-height: 555px) {
+  .pinBase {
+    display: none;
+  }
+  .unlock {
+    gap: 6px;
+    padding: 0;
+  }
+  .keypad {
+    gap: 6px;
+  }
+  .keypad button {
+    height: 35px;
+  }
+  .pinCells {
+    margin: 6px;
+  }
+  .unlock h2 {
+    font-size: 23px;
+  }
+}

@@ -1,0 +1,94 @@
+# ARK OS · Windows preview 0.3.1
+
+ARK OS is a local planner for Windows x64. This is a working preview with an incomplete feature set. See [implementation and test notes](STATUS.md) before using it for important records.
+
+## Start
+
+**Upgrading from 0.1 or 0.2** — Save your work, make a manual backup and quit the earlier build, including its tray icon, before running the MSI. The app backs up schema 2 or 3 before migrating to schema 4. Older builds cannot open the upgraded database.
+
+**First login** — Enter your existing startup passphrase once if you used one. Choose and confirm four digits, including any leading zero. There is no default PIN or in-app reset for a forgotten PIN. Press Enter or the arrow to submit. The app asks on every launch, manual lock and local date change. Click the padlock in the toolbar to lock without closing. In Settings → Privacy & data, enter the current PIN and the new PIN twice to change it. Login history lists the first login time and successful unlock count for each day. Failed attempts do not count. Five consecutive wrong PINs trigger a 30-second delay that increases with additional failures.
+
+ARK OS opens full screen. Press **F11** or click the diagonal-arrows control to switch between full screen and a normal window. Escape leaves full screen when no dialog is open. Alt F4 closes the app, or hides it if tray reminders are enabled. Click the ARK logo for a labeled list of modules.
+
+Open **release/app/Ark.exe** with its neighboring files intact, or install **release/ARK-OS.msi** for your Windows user and launch ARK OS from Start. The package includes .NET and the web assets. Windows must already have the Microsoft Edge WebView2 Runtime. If provisioning an offline computer without it, install the Microsoft Evergreen Standalone x64 runtime first. The installer is unsigned.
+
+A new workspace starts with an empty local database. There is no account, remote API, CDN or analytics service. Use the same Windows account to see your records. Only one instance runs in the current session.
+
+1. Add a task on Command Center. In Tasks, a title ending in “tomorrow”, “today” or a valid YYYY-MM-DD sets an otherwise empty due date.
+2. Create a project. In a task’s Details tab, select the project and optionally assign a person by name. Use Schedule for recurrence, Steps for checklists and splitting, Links for related records, and Files & history on saved records. Use the pin on a task row to put it in Primary focus.
+3. Start a focus session, choose a duration and press Start. Exit keeps the session alive. Save session writes a time entry. Completing the task from Focus also saves elapsed time. Breaks and stopwatch entries have their own categories.
+4. Add appointments from Calendar. Clicking a date shows its agenda below the grid. Clear the start time for an all-day event. Drag a single-day, nonrepeating task or event row to a date, or open the editor to change the date by keyboard.
+5. Give notes, reviews and journal entries titles to enable autosave. The rich editor supports common Markdown typing shortcuts. To create a template, check **Keep as template**, save, then duplicate from Templates. Reopen a saved record to attach files or load a revision. Save a loaded revision to make it current.
+6. Define a habit with a target and weekdays. Select a date to backfill. Set up separate numeric Life Trackers for expenses and income with your preferred currency as the unit. Numeric trackers add readings within a date. Other types retain the latest value, with individual entries shown underneath. Use Life Tracker → Ledger for individual expenses and income. Enter a three-letter currency code. Totals are separate by month and currency. No exchange rates are applied. Mark transactions as cleared and enter the statement’s net change in Reconcile monthly activity. The comparison figure is temporary.
+7. Use Analytics to choose a date range, measure, chart type and optional project filter, or Review Center to write an editable snapshot. The snapshot contains current status and totals at the time you create it. Later edits to source records do not rewrite that text.
+8. Customize the dashboard with the preset, order, width and visibility controls. Hover or keyboard-focus the sidebar pin controls in expanded mode to move modules to the top. Right-clicking a record opens its editor.
+
+## Keyboard reference
+
+| Shortcut | Action |
+| --- | --- |
+| F11 | Toggle full screen |
+| Ctrl K | Search records and run commands |
+| Up / Down, Enter | Navigate palette results and activate a result |
+| Ctrl Shift Space | Quick capture. Change to J or Y or enable system-wide capture in Settings → Alerts & shortcuts |
+| Ctrl Enter or Ctrl S | Save the active record |
+| Escape | Close a dialog. Titled writing entries autosave, other dirty editors prompt |
+| Tab / Shift Tab | Move between controls |
+| Enter / Space | Activate a focused button |
+| Ctrl B / Ctrl I | Bold or italic in the writing editor |
+| Ctrl Z / Ctrl Y | Editor undo or redo |
+
+Shortcuts are window-local unless you enable global capture. Windows and keyboard layouts may reserve a combination. Change the capture key under Settings if needed.
+
+## Storage and recovery
+
+Data is in `%LOCALAPPDATA%\ArkOS`. Use Settings → Privacy & data → Open data folder. The SQLite file, attachments, revisions, exported records and backups are unencrypted. The PIN locks the application. The separate access.sqlite file holds a salted PIN verifier, retry state and daily login history. Restoring a planner backup leaves this file unchanged. It does not protect files from a person or program using your Windows account. The verifier is separate from backups. Use a private Windows account and protect backup media.
+
+- **Back up now** in Settings creates a verified SQLite snapshot including records, preferences, revisions, attachments and timer state. Keep a copy of the completed backup file elsewhere. Never copy an open ark.sqlite by itself.
+- After first initialization, opening an existing database creates one automatic backup per local day. Seven automatic copies rotate. Manual and pre-restore copies remain until explicitly removed from Backups. Check available disk space.
+- **Restore** in Settings validates the chosen snapshot, makes a safety snapshot, replaces the database and reloads the UI. For a different machine, put a trusted version 2, 3 or 4 ARK backup in its Backups directory and reopen Settings. Select a before-restore snapshot to undo a restore. Avoid overwriting existing backup filenames.
+- Archive hides records from operational views. Restore individual records through Archive. Permanent deletion removes current data, revision history and attached files from the live database. Previous backups and exported files remain separate. SQLite deletion does not promise physical erasure.
+- JSON export includes all current records including archived records, templates and private entries. Import skips existing IDs. It excludes preferences, timers, revision history and binary attachments. Use SQLite backups for full recovery. Markdown and CSV are readable exports. ICS supports local and IANA-zone events, date exceptions, interval and count rules, and weekly day selection. Use only trusted import files. Imports are limited to 50 MB.
+
+## Reminders
+
+Choose a local reminder time in an editor. In-app alerts can be snoozed, dismissed or rescheduled. Reminders, confirmations and temporary messages appear inside ARK OS. When the app is hidden in the tray, reopen it to see pending reminders. Press Escape or choose Cancel to dismiss a confirmation. Windows still provides file selection and save dialogs. Quiet hours, Do Not Disturb and the focus screen suppress alerts. The application must be open. You may keep ARK OS running in the tray when the window closes. Double-click its tray icon to reopen. Right-click and choose Quit to fully exit. A fully exited app cannot deliver notifications. Overdue reminders surface on return. Optional idle pause reads only elapsed time since the last Windows input. It is off by default. A running stopwatch continues to count elapsed wall time across sleep and closure.
+
+## Planning controls
+
+- Tasks can have a scheduled date distinct from a deadline. Calendar drag changes a task's scheduled date. Use the editor to change its deadline. Subtasks & splitting creates one linked task per line. All open children must be complete before their parent. Saved filters retain tab, text, priority and project.
+- Settings → General includes a daily warning and optional rollover. Carry-forward runs at startup and day change, moves only scheduled unfinished non-recurring tasks below High priority and respects the task limit. Setting the limit to zero disables it. Automation rules run in order when creating a task or on demand for matching open tasks.
+- Tracker analytics offers line, bar or area charts. Goals may use manual progress, linked completed tasks, linked time in minutes, successful linked habit days or checked milestones. Completion remains explicit.
+- For folders, enter a slash-separated path such as Work/Design in a note's notebook field. Use the Notes folder filter to move a whole folder. Markdown import inserts at the cursor. Image upload accepts PNG, WebP or JPEG up to 1.5 MB. To keep a binary file unchanged use Attachments on a saved record.
+- Time zone selectors use IANA names. Calendar display converts timed events to the Windows local zone. Skip dates are entered in the series zone. All-day events stay attached to civil dates. Recurring edits affect the whole series. See STATUS.md for unsupported interchange patterns.
+
+## Development
+
+Use PowerShell on x64 Windows, Node.js 24 with npm, .NET 10 SDK and WebView2. Dependency restoration requires package access. The release build is offline at runtime. Commands assume the repository root.
+
+```powershell
+npm.cmd ci
+dotnet restore host
+npm.cmd test
+npm.cmd run build
+dotnet run --project host
+```
+
+For browser-only UI work run `npm.cmd run dev`. Vite development uses isolated browser localStorage and omits desktop features. The production frontend requires the native host. Do not serve dist as a standalone application.
+
+## Build and verify
+
+```powershell
+./build.ps1
+$exe = (Resolve-Path './release/app/Ark.exe').Path
+foreach ($mode in '--test','--smoke','--benchmark') {
+  $result = Start-Process -FilePath $exe -ArgumentList $mode -WindowStyle Hidden -Wait -PassThru
+  if ($result.ExitCode -ne 0) { throw "Failed $mode" }
+}
+```
+
+Run these checks with ARK closed. Set the TZ environment variable to America/New_York to reproduce the frontend test environment. The script installs WiX 5.0.2 into .tools if needed, runs frontend checks and storage tests, publishes the app and creates an x64 per-user MSI. Run from a writable source folder. Native tests use temporary databases. Smoke testing creates dashboard.png, wide.png and smoke.log in the current folder and a temporary WebView profile. Benchmark results go to benchmark.log. The checks do not seed the real workspace.
+
+Read [architecture](ARCHITECTURE.md) for persistence and calculation details and [status](STATUS.md) for the phase log and remaining work.
+
+Run ./verify-package.ps1 after building to extract the MSI under .tools and compare every packaged file to release/app. This does not register or install the app.

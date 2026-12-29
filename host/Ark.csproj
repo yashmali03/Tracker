@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+<PropertyGroup>
+<Version>0.3.1</Version><Product>ARK OS</Product><ApplicationIcon>Ark.ico</ApplicationIcon><OutputType>WinExe</OutputType><TargetFramework>net10.0-windows</TargetFramework>
+<UseWPF>true</UseWPF><UseWindowsForms>true</UseWindowsForms><ImplicitUsings>enable</ImplicitUsings><Nullable>enable</Nullable>
+<ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
+<RuntimeIdentifier>win-x64</RuntimeIdentifier>
+</PropertyGroup>
+<ItemGroup>
+<PackageReference Include="Microsoft.Web.WebView2" Version="1.0.3405.78" />
+<PackageReference Include="Microsoft.Data.Sqlite" Version="10.0.4" />
+<Content Include="../dist/**/*" Link="www/%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+<EmbeddedResource Include="*.sql" />
+<PackageReference Include="SourceGear.sqlite3" Version="3.55.0" />
+<PackageReference Include="SQLitePCLRaw.bundle_e_sqlite3" Version="3.0.2" />
+</ItemGroup></Project>
+
+

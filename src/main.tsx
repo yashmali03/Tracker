@@ -1,0 +1,494 @@
+import { Reminders } from "./Reminders";
+import React, { lazy, Suspense, useEffect, useState } from "react";
+import { createRoot } from "react-dom/client";
+import { format, parseISO } from "date-fns";
+import {
+  PanelsTopLeft,
+  CalendarDays,
+  Sun,
+  SquareCheckBig,
+  Notebook,
+  FolderKanban,
+  Target,
+  Repeat2,
+  Scan,
+  Timer,
+  BookOpen,
+  LibraryBig,
+  Activity,
+  ChartColumn,
+  ClipboardCheck,
+  Archive,
+  Settings,
+  PanelLeft,
+  Plus,
+  Search,
+  SlidersHorizontal,
+  Pin,
+  HardDrive,
+  PanelRight,
+  Command,
+  Layers,
+  Bell,
+} from "lucide-react";
+import "@fontsource-variable/manrope/index.css";
+import "./style.css";
+import "./mint.css";
+import "./polish.css";
+import "./pin.css";
+import { Access, lock } from "./Startup";
+import { LockKeyhole } from "lucide-react";
+import { SearchHit } from "./SearchHit";
+import { Capture } from "./Capture";
+import { WindowButton, Desktop } from "./Desktop";
+import {
+  call,
+  desktop,
+  edit,
+  get,
+  go,
+  init,
+  prefs,
+  set,
+  useApp,
+  add,
+  fail,
+  notify,
+} from "./store";
+import { active, date, Item, kinds, Kind } from "./model";
+import Dashboard, { Customize } from "./Dashboard";
+import { Icon, Modal } from "./ui";
+const Editor = lazy(() => import("./Editor"));
+const Workspace = lazy(() => import("./Workspace"));
+const Focus = lazy(() => import("./Focus"));
+const nav = {
+  "Command Center": PanelsTopLeft,
+  Calendar: CalendarDays,
+  Today: Sun,
+  Tasks: SquareCheckBig,
+  Notes: Notebook,
+  Projects: FolderKanban,
+  Goals: Target,
+  Habits: Repeat2,
+  Focus: Scan,
+  "Time Tracker": Timer,
+  Journal: BookOpen,
+  "Knowledge Vault": LibraryBig,
+  "Life Tracker": Activity,
+  Analytics: ChartColumn,
+  "Review Center": ClipboardCheck,
+  Archive,
+  Settings,
+};
+const pages = Object.keys(nav);
+export const types: Record<string, Kind> = {
+  Calendar: "Event",
+  Today: "Task",
+  Tasks: "Task",
+  Notes: "Note",
+  Projects: "Project",
+  Goals: "Goal",
+  Habits: "Habit",
+  "Time Tracker": "Time",
+  Journal: "Journal",
+  "Knowledge Vault": "Note",
+  "Life Tracker": "Tracker",
+  "Review Center": "Review",
+};
+function Palette() {
+  const { items, p, modal } = useApp(),
+    [q, query] = useState(""),
+    [filter, change] = useState(""),
+    [ids, match] = useState<string[]>([]);
+  useEffect(() => {
+    let live = true;
+    match([]);
+    if (q && desktop)
+      call<string[]>("search", q)
+        .then((a) => {
+          if (live) match(a);
+        })
+        .catch(fail);
+    return () => {
+      live = false;
+    };
+  }, [q]);
+  const lower = q.trim().toLowerCase();
+  const commands: [string, () => void][] = [
+    ...kinds.map((k) => ["Create " + k, () => add(k)] as [string, () => void]),
+    ...pages.map((k) => ["Open " + k, () => go(k)] as [string, () => void]),
+    [
+      "Toggle theme",
+      () => {
+        prefs({ theme: p.theme === "Dark" ? "Light" : "Dark" });
+        set({ modal: "" });
+      },
+    ],
+    ["Start focus", () => go("Focus")],
+  ];
+  const matchIds = new Set(ids);
+  const matches = items
+    .filter(
+      (i) =>
+        active(i) &&
+        (!filter || filter === i.kind) &&
+        (matchIds.has(i.id) ||
+          [i.title, i.tags, i.body, i.category].some((t) =>
+            t?.toLowerCase().includes(lower),
+          )),
+    )
+    .slice(0, q || filter ? 80 : 5);
+  function open(i: Item) {
+    if (q)
+      prefs({ recent: [...new Set([q, ...(p.recent || [])])].slice(0, 5) });
+    edit(i);
+  }
+  return (
+    <Modal
+      title={
+        modal === "modules"
+          ? "All modules"
+          : modal === "capture"
+            ? "Quick capture"
+            : "Search & commands"
+      }
+      close={() => set({ modal: "" })}
+    >
+      {modal === "modules" ? (
+        <div className="captureGrid">
+          {pages.map((name) => {
+            const I = nav[name as keyof typeof nav];
+            return (
+              <button key={name} onClick={() => go(name)}>
+                <I />
+                {name}
+              </button>
+            );
+          })}
+        </div>
+      ) : modal === "capture" ? (
+        <Capture />
+      ) : (
+        <div
+          onKeyDown={(e) => {
+            const a = Array.from(
+              e.currentTarget.querySelectorAll<HTMLElement>(".result"),
+            );
+            const j = a.indexOf(document.activeElement as HTMLElement);
+            if (["ArrowDown", "ArrowUp"].includes(e.key)) {
+              e.preventDefault();
+              a[
+                (j + (e.key === "ArrowDown" ? 1 : -1) + a.length) % a.length
+              ]?.focus();
+            }
+            if (e.key === "Enter" && e.target instanceof HTMLInputElement)
+              a[0]?.click();
+          }}
+        >
+          <div className="actions">
+            <input
+              className="grow"
+              aria-label="Search"
+              autoFocus
+              placeholder="Search your workspace or type a command…"
+              value={q}
+              onChange={(e) => query(e.target.value)}
+            />
+            <select
+              aria-label="Filter"
+              value={filter}
+              onChange={(e) => change(e.target.value)}
+            >
+              <option value="">All</option>
+              {kinds.map((k) => (
+                <option key={k}>{k}</option>
+              ))}
+            </select>
+            {q && (
+              <Icon
+                label="Save search"
+                onClick={() => {
+                  prefs({ saved: [...new Set([q, ...(p.saved || [])])] });
+                  notify("Search saved");
+                }}
+              >
+                <Pin />
+              </Icon>
+            )}
+          </div>
+          {!q && (
+            <div className="actions">
+              {[...new Set([...(p.saved || []), ...(p.recent || [])])].map(
+                (x) => (
+                  <button key={x} onClick={() => query(x)}>
+                    {x}
+                  </button>
+                ),
+              )}
+            </div>
+          )}
+          <div className="results">
+            {matches.map((i) => (
+              <button className="result" key={i.id} onClick={() => open(i)}>
+                <small>{i.kind}</small>
+                <SearchHit item={i} q={q} />
+              </button>
+            ))}
+            {!filter &&
+              commands
+                .filter(([s]) => s.toLowerCase().includes(lower))
+                .map(([s, f]) => (
+                  <button className="result" key={s} onClick={f}>
+                    <Command />
+                    {s}
+                  </button>
+                ))}
+            {!matches.length && <p>No matching records</p>}
+          </div>
+        </div>
+      )}
+    </Modal>
+  );
+}
+function Shell() {
+  const { page, p, busy, day, timer, items } = useApp();
+  const [small, resize] = useState(innerWidth < 1000);
+  useEffect(() => {
+    const fn = () => resize(innerWidth < 1000);
+    window.addEventListener("resize", fn);
+    return () => window.removeEventListener("resize", fn);
+  }, []);
+  const compact = (p.rail ?? true) || small,
+    dash = page === pages[0];
+  function link(name: string) {
+    const I = nav[name as keyof typeof nav],
+      pinned = p.pins.includes(name);
+    return (
+      <div key={name} className={"nav " + (name === page ? "chosen" : "")}>
+        <button
+          title={name}
+          aria-label={name}
+          aria-current={page === name ? "page" : undefined}
+          onClick={() => go(name)}
+        >
+          <I />
+          <span>{name}</span>
+        </button>
+        {!compact && (
+          <Icon
+            label={(pinned ? "Unpin " : "Pin ") + name}
+            onClick={() =>
+              prefs({
+                pins: pinned
+                  ? p.pins.filter((x) => x !== name)
+                  : [...p.pins, name],
+              })
+            }
+          >
+            <Pin />
+          </Icon>
+        )}
+      </div>
+    );
+  }
+  return (
+    <div className={"shell " + (compact ? "compact" : "")}>
+      <aside>
+        <button
+          className="brand"
+          title="All modules"
+          aria-label="All modules"
+          onClick={() => set({ modal: "modules" })}
+        >
+          <svg viewBox="0 0 40 36" width="36" height="34" aria-hidden>
+            <path d="M1 33 19 2h4l17 31h-8L21 12 9 33Z" fill="var(--accent)" />
+            <path d="m14 33 7-13 7 13Z" fill="var(--accent)" />
+          </svg>
+          <span>
+            ARK <b>OS</b>
+          </span>
+        </button>
+        <nav aria-label="Modules">
+          {[
+            p.pins,
+            pages.slice(0, 5),
+            pages.slice(5, 10),
+            pages.slice(10, 16),
+          ].map((group, j) => {
+            const links = group.filter((n) => j === 0 || !p.pins.includes(n));
+            return links.length ? (
+              <div key={j}>
+                <h4>{["Pinned", "Workspace", "Planning", "Insights"][j]}</h4>
+                {links.map(link)}
+              </div>
+            ) : null;
+          })}
+        </nav>
+        {!p.pins.includes("Settings") && link("Settings")}
+        <div
+          className="local"
+          title={desktop ? "Local SQLite" : "Browser development storage"}
+        >
+          <HardDrive />
+          <span>
+            {busy ? "Saving…" : desktop ? "Local storage" : "Local preview"}
+          </span>
+          <i />
+        </div>
+      </aside>
+      <div className="body">
+        <div className="top">
+          {!small && (
+            <Icon
+              label="Toggle navigation"
+              onClick={() => prefs({ rail: !compact })}
+            >
+              <PanelLeft />
+            </Icon>
+          )}
+          <button className="datehead" onClick={() => go("Calendar")}>
+            <CalendarDays />
+            <span>
+              {format(new Date(), "EEEE, d MMM")}
+              <small>
+                {busy
+                  ? "Saving…"
+                  : desktop
+                    ? "Local workspace"
+                    : "Local preview"}
+              </small>
+            </span>
+          </button>
+          <button className="search" onClick={() => set({ modal: "search" })}>
+            <Search />
+            <span>Search or run a command</span>
+            <kbd>Ctrl K</kbd>
+          </button>
+          {desktop && (
+            <Icon label="Lock workspace" onClick={lock}>
+              <LockKeyhole />
+            </Icon>
+          )}
+          <WindowButton />
+          <Icon label="Focus mode" onClick={() => go("Focus")}>
+            <Scan className={timer ? "gold" : ""} />
+          </Icon>
+          <Icon label="Reminders" onClick={() => go("Reminders")}>
+            <Bell />
+          </Icon>
+          <button className="identity" onClick={() => go("Settings")}>
+            <b>{(p.name || "Personal").slice(0, 1).toUpperCase()}</b>
+            <span>
+              {p.name || "Personal"}
+              <small>ARK OS</small>
+            </span>
+          </button>
+        </div>
+        <main key={page} aria-label={page}>
+          <div className="content">
+            <div className="heading line">
+              <div>
+                <h1>{page}</h1>
+              </div>
+              <div className="actions">
+                {dash ? (
+                  <>
+                    <button onClick={() => set({ modal: "layout" })}>
+                      <SlidersHorizontal />
+                      Customize
+                    </button>
+                    <button
+                      className="primary"
+                      onClick={() => set({ modal: "capture" })}
+                    >
+                      <Plus />
+                      Quick capture
+                    </button>
+                  </>
+                ) : types[page] || page === "Reminders" ? (
+                  <button
+                    className="primary"
+                    onClick={() =>
+                      add(
+                        types[page] || "Reminder",
+                        ["Today", "Calendar"].includes(page) ? day : "",
+                      )
+                    }
+                  >
+                    <Plus />
+                    New {(types[page] || "Reminder").toLowerCase()}
+                  </button>
+                ) : null}
+              </div>
+            </div>
+            {dash ? <Dashboard /> : <Workspace />}
+          </div>
+        </main>
+      </div>
+    </div>
+  );
+}
+import { Feedback } from "./Feedback";
+function App() {
+  const { p, page, modal, editing, ready, error } = useApp();
+  useEffect(() => {
+    init();
+    const interval = setInterval(() => {
+      if (get().today !== date()) set({ today: date() });
+    }, 30000);
+    function keys(e: KeyboardEvent) {
+      if (get().locked || document.querySelector("[role=alertdialog]")) return;
+      if (!e.ctrlKey || get().editing || get().modal) return;
+      if (e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        set({ modal: "search" });
+      }
+      if (e.shiftKey && e.code === get().p.capture) {
+        e.preventDefault();
+        set({ modal: "capture" });
+      }
+    }
+    window.addEventListener("keydown", keys);
+    return () => {
+      clearInterval(interval);
+      window.removeEventListener("keydown", keys);
+    };
+  }, []);
+  useEffect(() => {
+    const r = document.documentElement;
+    r.dataset.theme = p.theme;
+    r.style.fontSize = p.scale + "%";
+    r.style.setProperty("--accent", p.accent);
+    r.dataset.zoom = p.scale >= 150 ? "large" : "normal";
+    r.className = (p.dense ? "dense " : "") + (p.still ? "still" : "");
+  }, [p]);
+  return (
+    <Suspense fallback={<p className="loading">Opening workspace…</p>}>
+      {ready ? (
+        page === "Focus" ? (
+          <Focus />
+        ) : (
+          <Shell />
+        )
+      ) : (
+        <p className="loading">Opening local database…</p>
+      )}
+      <Desktop />
+      <Reminders />
+      {editing && <Editor key={editing.id} initial={editing} />}
+      {modal === "layout" ? <Customize /> : modal && <Palette />}
+      {error && (
+        <Modal title="ARK OS needs attention" close={() => set({ error: "" })}>
+          <p role="alert">{error}</p>
+          <button onClick={() => location.reload()}>Reload saved data</button>
+        </Modal>
+      )}
+    </Suspense>
+  );
+}
+createRoot(document.getElementById("root")!).render(
+  <Access>
+    <App />
+    <Feedback />
+  </Access>,
+);
