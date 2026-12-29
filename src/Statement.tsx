@@ -296,7 +296,8 @@ export function Statement({
         </form>
         {history.map((i) => (
           <button key={i.id} onClick={() => edit(i)}>
-            {new Date(i.created).toLocaleString()} · {fmt(cents(i.value))}
+            {new Date(i.created).toLocaleString(undefined, { hour12: true })} ·{" "}
+            {fmt(cents(i.value))}
           </button>
         ))}
       </details>

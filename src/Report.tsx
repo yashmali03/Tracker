@@ -264,7 +264,7 @@ export default function Report({ review }: { review: boolean }) {
         value={period}
         change={change}
       />
-      <div className="actions">
+      <div className="actions reportRange">
         <label>
           From
           <input
@@ -308,7 +308,7 @@ export default function Report({ review }: { review: boolean }) {
           <List items={all.filter((i) => i.kind === "Review")} />
         </Panel>
       )}
-      <div className="cards">
+      <div className="cards reportMetrics">
         {Object.entries(values).map(([k, v]) => (
           <Panel title={k} key={k}>
             <h2>{v}</h2>

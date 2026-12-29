@@ -76,7 +76,7 @@ export function Capture() {
           required
           placeholder={
             kind === "Task"
-              ? "Review proposal Friday at 14:00"
+              ? "Review proposal Friday at 2:00 PM"
               : "Write a short entry…"
           }
           value={text}

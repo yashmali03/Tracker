@@ -1,3 +1,4 @@
+import { ClockField } from "./ClockField";
 import { mobile } from "./store";
 import { holdings } from "./holdings";
 import { related } from "./rhythm";
@@ -44,7 +45,11 @@ export default function BusinessEditor({ initial }: { initial: Item }) {
   if (plan && initial.type === "Reconciliation")
     return (
       <Modal title={initial.title} close={close}>
-        <p>{new Date(initial.created).toLocaleString()}</p>
+        <p>
+          {new Date(initial.created).toLocaleString(undefined, {
+            hour12: true,
+          })}
+        </p>
         <p style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>
           {initial.body}
         </p>
@@ -112,6 +117,15 @@ export default function BusinessEditor({ initial }: { initial: Item }) {
     max?: number,
     step = 0.01,
   ) {
+    if (type === "time" || type === "datetime-local")
+      return (
+        <ClockField
+          label={label}
+          value={String(i[name] ?? "")}
+          withDate={type === "datetime-local"}
+          change={(v) => update({ [name]: v })}
+        />
+      );
     return (
       <label>
         {label}
@@ -515,7 +529,11 @@ export default function BusinessEditor({ initial }: { initial: Item }) {
             <div className="bizHistory">
               {history.map((r, n) => (
                 <p key={n}>
-                  <small>{new Date(r.updated).toLocaleString()}</small>
+                  <small>
+                    {new Date(r.updated).toLocaleString(undefined, {
+                      hour12: true,
+                    })}
+                  </small>
                   <br />
                   {[
                     r.title,

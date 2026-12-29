@@ -1,3 +1,4 @@
+import { clockLabel } from "./clock";
 import * as D from "@radix-ui/react-dialog";
 import { useState, ReactNode } from "react";
 import {
@@ -142,7 +143,15 @@ export function Bar({ a, b }: { a: number; b: number }) {
     </div>
   );
 }
-export function Row({ i, detail }: { i: Item; detail?: string }) {
+export function Row({
+  i,
+  detail,
+  grouped = false,
+}: {
+  i: Item;
+  detail?: string;
+  grouped?: boolean;
+}) {
   const today = useApp((s) => s.today),
     p = useApp((s) => s.p);
   const task = i.kind === "Task",
@@ -178,7 +187,7 @@ export function Row({ i, detail }: { i: Item; detail?: string }) {
           {checked ? <Check className="green" /> : <Square />}
         </Icon>
       )}
-      {i.kind === "Event" && <time>{i.at || "All day"}</time>}
+      {i.kind === "Event" && <time>{clockLabel(i.at) || "All day"}</time>}
       <button
         className={"name " + (checked ? "done" : "")}
         onClick={() =>
@@ -190,8 +199,17 @@ export function Row({ i, detail }: { i: Item; detail?: string }) {
         }
       >
         {i.favorite && <Star />}
-        {i.title}
-        {i.scheduled && <small>Scheduled {i.scheduled}</small>}
+        <span>{i.title}</span>
+        {i.scheduled && i.scheduled !== i.day && (
+          <small>Planned {format(parseISO(i.scheduled), "MMM d, yy")}</small>
+        )}
+        {task && i.day && (
+          <small className={!checked && i.day < today ? "gold" : ""}>
+            {i.day === today
+              ? "Due today"
+              : "Due " + format(parseISO(i.day), "MMM d, yy")}
+          </small>
+        )}
         {i.parent && <small>Subtask</small>}
         {detail && <small>{detail}</small>}
       </button>
@@ -204,8 +222,8 @@ export function Row({ i, detail }: { i: Item; detail?: string }) {
         </small>
       )}
       {i.kind === "Time" && <small>{mins(i.minutes || 0)}</small>}
-      {i.day && (
-        <small className={!checked && i.day < today && task ? "gold" : ""}>
+      {!task && !grouped && i.day && (
+        <small>
           {i.day === today ? "Today" : format(parseISO(i.day), "MMM d, yy")}
         </small>
       )}
@@ -220,21 +238,37 @@ export function Row({ i, detail }: { i: Item; detail?: string }) {
     </div>
   );
 }
-export function List({ items, limit = 60 }: { items: Item[]; limit?: number }) {
+export function List({
+  items,
+  limit = 60,
+  grouped = false,
+}: {
+  items: Item[];
+  limit?: number;
+  grouped?: boolean;
+}) {
   const [n, more] = useState(limit);
-  if (items.length > 80)
+  if (items.length > 80 && limit >= 60)
     return (
       <LongList
         items={items}
         render={(i) => (
-          <Row i={i} key={i.id + (i.kind === "Event" ? i.at || "" : "")} />
+          <Row
+            grouped={grouped}
+            i={i}
+            key={i.id + (i.kind === "Event" ? i.at || "" : "")}
+          />
         )}
       />
     );
   return (
     <>
       {items.slice(0, n).map((i) => (
-        <Row i={i} key={i.id + (i.kind === "Event" ? i.at || "" : "")} />
+        <Row
+          grouped={grouped}
+          i={i}
+          key={i.id + (i.kind === "Event" ? i.at || "" : "")}
+        />
       ))}
       {items.length > n && (
         <button onClick={() => more(n + limit)}>
@@ -297,6 +331,8 @@ export function Month({
             <button
               key={s}
               aria-label={s}
+              aria-pressed={!mini && s === value}
+              title={`${s} · ${entries.length} entries`}
               className={
                 (!isSameMonth(d, x) ? "other " : "") +
                 (today === s ? "current " : "") +
@@ -323,10 +359,13 @@ export function Month({
               }}
             >
               <span>{x.getDate()}</span>
+              {!mini && entries.length > 0 && (
+                <b className="dayCount">{entries.length}</b>
+              )}
               {!mini &&
                 entries.slice(0, 3).map((i) => (
                   <em key={i.id}>
-                    {localized(i, s).at} {i.title}
+                    {clockLabel(localized(i, s).at)} {i.title}
                   </em>
                 ))}
               {!mini && entries.length > 3 && (

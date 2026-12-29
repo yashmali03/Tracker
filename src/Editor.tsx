@@ -1,3 +1,5 @@
+import { clockLabel } from "./clock";
+import { ClockField } from "./ClockField";
 import { ask } from "./Feedback";
 import { EditorTabs, Section, Steps } from "./EditorTabs";
 import { useState, useEffect, useRef } from "react";
@@ -357,6 +359,15 @@ export default function Editor({ initial }: { initial: Item }) {
     type = "text",
     options?: string[],
   ) {
+    if (type === "time" || type === "datetime-local")
+      return (
+        <ClockField
+          label={label}
+          value={String(i[key] ?? "")}
+          withDate={type === "datetime-local"}
+          change={(v) => update({ [key]: v })}
+        />
+      );
     const props = {
       value: String(i[key] ?? ""),
       onChange: (
@@ -725,7 +736,7 @@ export default function Editor({ initial }: { initial: Item }) {
                       ? "Local start · " +
                         eventTime(i, i.day).day +
                         " " +
-                        eventTime(i, i.day).at
+                        clockLabel(eventTime(i, i.day).at)
                       : "All day"}
                     <br />
                     Clear the start time for an all-day event.
@@ -897,8 +908,11 @@ export default function Editor({ initial }: { initial: Item }) {
               {field("remind", "Local reminder", "datetime-local")}
               {i.dismissed && (
                 <p>
-                  Dismissed {new Date(i.dismissed).toLocaleString()}. Change
-                  reminder time to reactivate.
+                  Dismissed{" "}
+                  {new Date(i.dismissed).toLocaleString(undefined, {
+                    hour12: true,
+                  })}
+                  . Change reminder time to reactivate.
                 </p>
               )}
             </div>
@@ -1038,8 +1052,11 @@ export default function Editor({ initial }: { initial: Item }) {
                         bump(version + 1);
                       }}
                     >
-                      Load {new Date(r.updated).toLocaleString()} · {r.title}{" "}
-                      {r.value}
+                      Load{" "}
+                      {new Date(r.updated).toLocaleString(undefined, {
+                        hour12: true,
+                      })}{" "}
+                      · {r.title} {r.value}
                     </button>
                   ))}
             </div>

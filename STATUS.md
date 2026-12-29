@@ -1,4 +1,12 @@
-# ARK OS · Windows and Android 0.11.0
+# ARK OS · Windows and Android 0.12.0
+
+The shared layout now keeps filters and actions readable on small screens. Compact months show entry counts and the selected day's agenda. Task lists separate the title from the due date, and linked tasks expand in groups. Archive no longer shows reminder filters. Schedule, Budget, CEO Office, Focus, analytics, settings and editor controls adapt to narrower screens.
+
+Time entry, clock labels and timestamps use AM/PM. Quick capture accepts both AM/PM and existing 24-hour input. Stored schedules, sync payloads, calendar exchange and timer durations retain their existing formats.
+
+Verified 118 automated cases, interrupted-write recovery, native Windows smoke tests at 100%, 150% and 200% text scale, 513 MSI files, APK signing and 28 bundled web assets, Windows and Android packet interoperability and the simulated mobile pairing and sync workflow. Checked 20 modules with synthetic history at 320, 393, 900 and 1440 CSS pixels. None showed page-level horizontal overflow. On the 320-pixel mobile simulation, saving and reopening a task preserved its 12:05 AM start and 12:45 PM reminder. The Android preview has not been verified on a physical Nothing Phone (2). The Windows installer is unsigned.
+
+## Windows and Android 0.11.0
 
 Sync anywhere supports the initial QR scan over mobile data or a separate network. No local IP, port setup or WebDAV is needed. Keep both apps unlocked and online for the first exchange. Existing pairings stay configured. The local-only option still uses Wi-Fi.
 

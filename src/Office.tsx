@@ -1,3 +1,4 @@
+import { clockLabel } from "./clock";
 import { Capacity } from "./Capacity";
 import { useState } from "react";
 import {
@@ -68,7 +69,7 @@ export default function Office() {
         <button className="grow bizLink" onClick={() => edit(i)}>
           {i.title}
           <small>
-            {[i.type || i.kind, i.assignee, i.status, i.day, i.at]
+            {[i.type || i.kind, i.assignee, i.status, i.day, clockLabel(i.at)]
               .filter(Boolean)
               .join(" · ")}
           </small>
@@ -230,7 +231,7 @@ export default function Office() {
   }
   return (
     <div className="biz stack">
-      <div className="bizTools">
+      <div className="bizTools officeActions">
         <div className="inline">
           <select
             aria-label="Reporting currency"

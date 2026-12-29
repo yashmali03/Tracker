@@ -195,7 +195,7 @@ export default function Budget() {
     ));
   return (
     <div className="biz stack">
-      <div className="bizTools">
+      <div className="bizTools budgetActions">
         <Tabs values={["Personal", "Company"]} value={book} change={ledger} />
         <div className="inline">
           <Icon label="Previous month" onClick={() => select(shift(month, -1))}>

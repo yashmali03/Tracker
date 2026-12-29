@@ -1,3 +1,4 @@
+import { clockLabel } from "./clock";
 import { useState, useMemo, useEffect } from "react";
 import { format, parseISO, eachDayOfInterval } from "date-fns";
 import { active, date, Item, make, mins, plus } from "./model";
@@ -104,7 +105,7 @@ export default function Daily() {
       /two.hour|2.hour|free/,
       "Two-hour openings",
       d.agenda,
-      windows.map((w) => w.join("–")).join(" · ") ||
+      windows.map((w) => w.map(clockLabel).join("–")).join(" · ") ||
         "No remaining two-hour window today.",
     ],
     [
@@ -241,7 +242,7 @@ export default function Daily() {
                         }}
                       >
                         + {i.title}
-                        <small>{i.day}</small>
+                        <small className="suggestDate">{i.day}</small>
                       </button>
                     ))}
                     <button onClick={() => edit(make("Task", today))}>
@@ -257,7 +258,8 @@ export default function Daily() {
             >
               <p>
                 {free.length
-                  ? "Free today · " + free.map((w) => w.join("–")).join(" · ")
+                  ? "Free today · " +
+                    free.map((w) => w.map(clockLabel).join("–")).join(" · ")
                   : "No remaining work windows"}
                 {d.conflicts ? " · " + d.conflicts + " overlaps" : ""}
               </p>
@@ -540,8 +542,8 @@ function Rewind() {
           <p>
             {peak
               ? "Most logged time by session start hour · " +
-                String(hours.indexOf(peak)).padStart(2, "0") +
-                ":00 · " +
+                clockLabel(hours.indexOf(peak) + ":00") +
+                " · " +
                 mins(peak)
               : "No timed sessions in this period."}
           </p>

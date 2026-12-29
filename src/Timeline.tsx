@@ -1,3 +1,4 @@
+import { clockLabel } from "./clock";
 import { segments, Item, occurs, plus, mins } from "./model";
 import { edit } from "./store";
 import { Panel, List } from "./ui";
@@ -67,7 +68,9 @@ export function Timeline({
               <div className="ruler">
                 <div className="line">
                   {["00", "04", "08", "12", "16", "20", "24"].map((n) => (
-                    <small key={n}>{n}</small>
+                    <small key={n}>
+                      {clockLabel(n + ":00").replace(":00 ", "")}
+                    </small>
                   ))}
                 </div>
                 {visible
@@ -90,8 +93,10 @@ export function Timeline({
                             width: width / 14.4 + "%",
                           }}
                         />
-                        {i.at ? i.at + " · " + mins(width) : "All day"} ·{" "}
-                        {i.title}
+                        {i.at
+                          ? clockLabel(i.at) + " · " + mins(width)
+                          : "All day"}{" "}
+                        · {i.title}
                       </button>
                     );
                   })}

@@ -1,3 +1,4 @@
+import { clockLabel } from "./clock";
 import { ask } from "./Feedback";
 import { lazy, useState } from "react";
 import { format, parseISO, startOfWeek, addMonths } from "date-fns";
@@ -93,7 +94,7 @@ export default function Workspace() {
             ? ["Recent", "Favorites", "Unlinked", "Templates"]
             : kind === "Time"
               ? ["Day", "Week", "Month", "All"]
-              : kind === "Reminder"
+              : kind === "Reminder" && !archive
                 ? ["Pending", "Dismissed", "All"]
                 : archive
                   ? []
@@ -207,8 +208,15 @@ export default function Workspace() {
             {mins(busy)} booked in work hours · {conflicts} overlaps ·{" "}
             {mins(sum(times.filter((i) => i.day === d)))} logged
           </p>
-          <p>Free {gaps.join(" · ") || "—"}</p>
-          <List items={events} />
+          <div className="freeSlots">
+            <small>Free</small>
+            {gaps.length
+              ? gaps.map((g) => (
+                  <span key={g}>{g.split("–").map(clockLabel).join("–")}</span>
+                ))
+              : "—"}
+          </div>
+          <List items={events} grouped />
           <div className="line">
             <h3>Tasks</h3>
             <button onClick={() => add("Task", d)}>+ Task</button>
@@ -347,7 +355,7 @@ export default function Workspace() {
   return (
     <div className="stack">
       {archive && (
-        <Panel title="Recycle bin">
+        <Panel title="Recycle bin" cls="recycle">
           <p>
             Open an item to delete permanently. Items older than{" "}
             {p.retention || 30} days are marked for review and kept until you
@@ -391,7 +399,7 @@ export default function Workspace() {
         </Panel>
       )}
       {!todayPage && (
-        <div className="actions">
+        <div className="actions recordFilters">
           <input
             className="grow"
             type="search"
@@ -430,7 +438,7 @@ export default function Workspace() {
         <button onClick={() => more(limit + 80)}>Show more cards</button>
       )}
       {kind === "Time" && (
-        <button className="link" onClick={() => go("Focus")}>
+        <button className="link timerLink" onClick={() => go("Focus")}>
           {session ? "Open running timer" : "Open focus timer or stopwatch"}
         </button>
       )}
@@ -612,6 +620,7 @@ export default function Workspace() {
         </div>
       ) : (
         <Panel
+          cls={kind === "Time" ? "" : "counted"}
           title={
             kind === "Time"
               ? mins(sum(list)) + " logged"
@@ -672,7 +681,7 @@ function Log({ i, day }: { i: Item; day: string }) {
           </>
         )}
         <form
-          className="actions"
+          className="actions logEntry"
           onSubmit={async (e) => {
             e.preventDefault();
             if (
@@ -749,7 +758,7 @@ function Log({ i, day }: { i: Item; day: string }) {
             </p>
             {readings(i, day).map((r, j) => (
               <div className="line" key={j}>
-                <small>{r.time || day}</small>
+                <small>{clockLabel(r.time) || day}</small>
                 {r.value}
                 <button
                   onClick={async () => {

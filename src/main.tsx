@@ -46,6 +46,7 @@ import "@fontsource-variable/doto/index.css";
 import "./mono.css";
 import "./mobile.css";
 import "./finish.css";
+import "./spacing.css";
 import "./motion";
 import { Access, lock } from "./Startup";
 import { LockKeyhole } from "lucide-react";
@@ -101,8 +102,7 @@ const modules = [
   ["Home", ["Command Center", "Daily brief", "Analytics", "Review Center"]],
   ["Plan", ["Today", "Calendar", "Tasks", "Projects", "Goals"]],
   ["Focus", ["Focus", "Time Tracker"]],
-  ["Office", ["CEO Office"]],
-  ["Money", ["Budget"]],
+  ["Business", ["CEO Office", "Budget"]],
   ["Life", ["Life Tracker", "Habits", "Journal"]],
   ["Vault", ["Notes", "Knowledge Vault", "Archive"]],
 ] as const;

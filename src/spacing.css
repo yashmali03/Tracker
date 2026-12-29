@@ -1,0 +1,378 @@
+/* Shared controls should size to their container, including narrow dashboard cards. */
+body .shell .panel > header.line {
+  flex-wrap: nowrap;
+  gap: 12px;
+}
+body .shell .panel > header h3 {
+  flex: 1;
+  min-width: 0;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.panel > header :is(button, svg) {
+  flex-shrink: 0;
+}
+body .shell .cards:not(.reportMetrics) {
+  grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr));
+  align-items: start;
+}
+body .shell .actions.recordFilters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.recordFilters > input.grow {
+  flex: 1 1 230px;
+  min-width: 0;
+}
+.recordFilters label.inline {
+  flex: 0 0 auto;
+  gap: 10px;
+}
+.recordFilters input[type="date"] {
+  width: auto;
+  min-width: 154px;
+}
+body .shell .timerLink {
+  justify-self: start;
+}
+.recycle label {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 14px 0;
+}
+.recycle label input {
+  width: 7rem;
+}
+.appearance > .fields {
+  margin-top: 14px;
+}
+.panel:has(> .syncPanel) {
+  max-width: 760px;
+}
+.counted > .listControls > small {
+  display: none;
+}
+.counted > .listControls {
+  justify-content: flex-end;
+  margin-bottom: 6px;
+}
+body .shell .logEntry {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+}
+body .shell .logEntry:has(button + button) {
+  grid-template-columns: minmax(0, 1fr) auto auto;
+}
+.logEntry > :is(input, select) {
+  min-width: 0;
+  width: 100%;
+}
+.suggestDate,
+.record time {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+body .record button.name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  line-height: 1.35;
+}
+.record .name small {
+  margin-top: 3px;
+}
+.record .name svg {
+  margin-right: 5px;
+  vertical-align: middle;
+}
+body .focusPage {
+  grid-template-columns: minmax(0, 1fr);
+}
+body .focusPage > .stack {
+  width: min(520px, 100%);
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+}
+body .focusPage .clock {
+  font-size: clamp(2rem, 15vw, 6.5rem);
+}
+.month:not(.mini) {
+  container-type: inline-size;
+}
+.month:not(.mini) .grid7 button {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  gap: 2px;
+  min-width: 0;
+}
+.dayCount {
+  display: none;
+}
+@container (max-width:690px) {
+  .month:not(.mini) .grid7 {
+    gap: 3px;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+  }
+  .month:not(.mini) .grid7 button {
+    align-items: center;
+    padding: 4px 0;
+    min-height: 56px;
+    border-radius: 13px;
+  }
+  .month:not(.mini) .grid7 button :is(em, small) {
+    display: none;
+  }
+  .month:not(.mini) .grid7 span {
+    width: min(30px, 100%);
+  }
+  .dayCount {
+    display: block;
+    color: var(--muted);
+    font: 600 11px/1.1 monospace;
+  }
+}
+body .actions.reportRange {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 190px)) auto;
+  align-items: end;
+  justify-content: start;
+}
+.reportRange input[type="date"] {
+  min-width: 0;
+  width: 100%;
+}
+body .shell .bizStats > * {
+  justify-content: space-between;
+}
+body .shell .bizStats strong {
+  line-height: 1.25;
+  font-weight: 800;
+}
+body .shell .bizStats > :first-child :is(small, strong) {
+  color: white;
+}
+@media (max-width: 720px) {
+  body .shell .actions.recordFilters {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .recordFilters > input {
+    grid-column: 1/-1;
+  }
+  .recordFilters label.inline input {
+    flex: 1;
+    min-width: 0;
+    width: 0;
+  }
+  .recordFilters label.inline {
+    min-width: 0;
+  }
+  body .actions.reportRange {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .reportRange button {
+    grid-column: 1/-1;
+  }
+  .reportRange input[type="date"] {
+    padding-inline: 7px;
+    font-size: 13px;
+  }
+  body .shell .cards.reportMetrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .reportMetrics h2 {
+    overflow-wrap: anywhere;
+  }
+  :root body .tabs,
+  :root[data-mobile] body .tabs {
+    width: 100%;
+    flex-wrap: wrap;
+    gap: 4px;
+    border-radius: 20px;
+    padding: 5px;
+  }
+  :root body .tabs button,
+  :root[data-mobile] body .tabs button {
+    flex: 1 0 auto;
+    max-width: 100%;
+    min-height: 38px;
+    padding: 7px 10px;
+    white-space: normal;
+  }
+  body .modal .editorTabs {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    gap: 2px;
+    margin-inline: 0;
+  }
+  body .modal .editorTabs button {
+    position: relative;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+    padding: 7px 0;
+    font-size: 12px;
+    line-height: 1.12;
+    white-space: normal;
+  }
+  .editorTabs button small {
+    position: absolute;
+    right: 0;
+    top: 2px;
+  }
+  .editorTabs button span {
+    overflow-wrap: anywhere;
+  }
+  body .shell .officeActions > * {
+    width: 100%;
+  }
+  .officeActions .inline button {
+    flex: 1;
+  }
+  body .shell .bizStats {
+    gap: 10px;
+  }
+  body .shell .bizStats > * {
+    padding: 14px;
+  }
+  body .shell .record {
+    gap: 5px;
+  }
+  body .shell .record .icon {
+    width: 38px;
+    height: 40px;
+    flex-shrink: 0;
+  }
+  body .shell .record time {
+    font-size: 0.84rem;
+  }
+}
+@media (max-width: 360px) {
+  body .actions.reportRange {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  body .shell .logEntry:has(button + button) {
+    grid-template-columns: 1fr 1fr;
+  }
+  body .shell .logEntry > :first-child {
+    grid-column: 1/-1;
+  }
+  body .shell .bizStats strong {
+    font-size: 1rem;
+  }
+}
+.clockField {
+  display: grid;
+  min-width: 0;
+  gap: 6px;
+  color: var(--muted);
+  align-content: start;
+}
+.clockField > div {
+  display: grid;
+  grid-template-columns:
+    minmax(0, 1fr) auto minmax(0, 1fr) minmax(0, 1.1fr)
+    auto;
+  align-items: center;
+  gap: 5px;
+}
+body .clockField select {
+  width: 100%;
+  min-width: 0;
+  padding-inline: 6px;
+  min-height: 42px;
+  font-variant-numeric: tabular-nums;
+}
+body .clockField .icon {
+  font-size: 20px;
+}
+body .sceneClock b {
+  font: 700 max(14px, 0.35em)/1 monospace;
+  letter-spacing: 0;
+  vertical-align: middle;
+}
+body .shell .recordFilters label.inline input[type="date"] {
+  height: 42px;
+  padding-block: 7px;
+  min-height: 42px;
+}
+body .shell .recordFilters label.inline {
+  height: auto;
+}
+body .shell .panel .grid7 em {
+  max-width: 100%;
+}
+.record > time:first-child {
+  flex: 0 0 5.6em;
+  text-align: left;
+}
+.freeSlots {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.freeSlots span {
+  font-size: 0.84rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  border-radius: 12px;
+  background: var(--input);
+  padding: 6px 10px;
+}
+body .shell .reportMetrics {
+  align-items: stretch;
+}
+body .shell .reportMetrics > .panel {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+@media (max-width: 720px) {
+  body .shell .budgetActions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  .budgetActions > .tabs {
+    grid-column: 1/-1;
+  }
+  .budgetActions > .inline {
+    grid-column: 1/-1;
+    grid-row: 2;
+    margin-right: 74px;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: 4px;
+  }
+  .budgetActions > .inline input[type="month"] {
+    min-width: 0;
+    width: 100%;
+    padding-inline: 5px;
+    font-size: 13px;
+  }
+  body .budgetActions > .bizUnit {
+    grid-column: 2;
+    grid-row: 2;
+    justify-self: end;
+    width: 66px;
+    padding-inline: 8px;
+  }
+  body .shell .budgetActions > button {
+    padding-inline: 5px;
+  }
+  body .shell .budgetActions > * {
+    min-width: 0;
+  }
+  .focusPage .tabs {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

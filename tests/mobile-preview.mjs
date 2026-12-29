@@ -95,6 +95,10 @@ try {
   }
   await p.locator(".hero").waitFor();
   await p.evaluate(() => document.fonts.ready);
+  assert.match(
+    await p.locator(".sceneClock").innerText(),
+    /\d{1,2}:\d{2}\s*(AM|PM)/,
+  );
   await p.screenshot({ path: "mobile-preview.png" });
   async function measure(name) {
     const overflow = await p.evaluate(() => {
@@ -131,6 +135,20 @@ try {
     .getByRole("heading", { name: "Habits", exact: true })
     .first()
     .waitFor();
+  for (const width of [320, 393]) {
+    await p.setViewportSize({ width, height: 800 });
+    await measure("Habits " + width);
+    const date = await p
+      .locator(".recordFilters input[type=date]")
+      .boundingBox();
+    assert.ok(date.width >= 132 && date.height >= 38, "Date filter collapsed");
+    assert.ok(
+      await p
+        .locator("main .tabs")
+        .first()
+        .evaluate((tabs) => tabs.scrollWidth <= tabs.clientWidth + 1),
+    );
+  }
   await click("Home");
   await click("Add");
   await p.getByLabel("Quick entry").fill("Phone test tomorrow");
@@ -234,6 +252,34 @@ try {
   assert.equal(await p.locator("[style*='--ark-rise']").count(), 0);
   await p.getByText("Desktop test", { exact: true }).first().waitFor();
   console.log("Mobile bridge mock push and pull passed");
+  await p.setViewportSize({ width: 320, height: 800 });
+  await p.getByText("Phone test", { exact: true }).first().click();
+  const schedule = p.getByRole("tab", { name: "Schedule" });
+  await schedule.click();
+  const field = (name) => p.getByLabel(name, { exact: true });
+  await field("Start time hour").selectOption("12");
+  await field("Start time minute").selectOption("05");
+  await field("Start time AM or PM").selectOption("AM");
+  await field("Local reminder date").fill("2099-01-31");
+  await field("Local reminder hour").selectOption("12");
+  await field("Local reminder minute").selectOption("45");
+  await field("Local reminder AM or PM").selectOption("PM");
+  for (const group of await p.locator(".clockField:visible").all()) {
+    assert.ok(
+      await group.evaluate((el) => el.scrollWidth <= el.clientWidth + 1),
+    );
+  }
+  await click("Save");
+  await p.locator(".recordForm").waitFor({ state: "hidden" });
+  await p.getByText("Phone test", { exact: true }).first().click();
+  await schedule.click();
+  assert.equal(await field("Start time hour").inputValue(), "12");
+  assert.equal(await field("Start time AM or PM").inputValue(), "AM");
+  assert.equal(await field("Start time minute").inputValue(), "05");
+  assert.equal(await field("Local reminder date").inputValue(), "2099-01-31");
+  assert.equal(await field("Local reminder minute").inputValue(), "45");
+  assert.equal(await field("Local reminder AM or PM").inputValue(), "PM");
+  console.log("Mobile midnight start and noon reminder edit passed");
   assert.deepEqual(errors, []);
 } finally {
   await browser.close();

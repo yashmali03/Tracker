@@ -1,3 +1,4 @@
+import { wallTime } from "./clock";
 import ICAL from "ical.js";
 import { fromZonedTime, formatInTimeZone } from "date-fns-tz";
 import {
@@ -450,10 +451,14 @@ export function entry(
   title: string,
   today = date(),
 ): { title: string; day: string; at?: string; remind?: string } {
-  const timed = title.match(/^(.+?)\s+at\s+([01]?\d|2[0-3]):([0-5]\d)$/i);
+  const timed = title.match(
+    /^(.+?)\s+at\s+(?:(0?[1-9]|1[0-2])(?::([0-5]\d))?\s*(am|pm)|([01]?\d|2[0-3]):([0-5]\d))$/i,
+  );
   if (timed) {
     const base = entry(timed[1], today);
-    const at = timed[2].padStart(2, "0") + ":" + timed[3];
+    const at = timed[4]
+      ? wallTime(+timed[2], timed[3] || "00", timed[4].toUpperCase())
+      : timed[5].padStart(2, "0") + ":" + timed[6];
     return {
       ...base,
       day: base.day || today,

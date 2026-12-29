@@ -1,3 +1,4 @@
+import { clockLabel } from "./clock";
 import { memo, useEffect, useState } from "react";
 import { format, parseISO, startOfWeek } from "date-fns";
 import {
@@ -109,7 +110,7 @@ export function ClockCard() {
     >
       <Landscape />
       <span className="sceneClock">
-        {format(t, "HH:mm")}
+        {format(t, "h:mm")} <b>{format(t, "a")}</b>
         <small>{format(t, "EEEE, MMMM d")}</small>
       </span>
       <span className="sceneFoot">
@@ -347,7 +348,7 @@ export function Planner() {
       {agenda.length ? (
         <>
           {agenda.slice(0, 4).map((i) => (
-            <Row key={i.id + (i.at || "")} i={i} />
+            <Row key={i.id + (i.at || "")} i={i} grouped={i.kind === "Event"} />
           ))}
           {agenda.length > 4 && (
             <button className="link" onClick={() => go("Calendar", day)}>
@@ -388,7 +389,7 @@ export function Planner() {
                 })
               }
             >
-              <time>{String(h).padStart(2, "0")}:00</time>
+              <time>{clockLabel(h + ":00")}</time>
               <span>
                 {j === 1 ? (
                   <>

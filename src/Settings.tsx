@@ -1,3 +1,5 @@
+import { clockLabel } from "./clock";
+import { ClockField } from "./ClockField";
 import { SyncPanel } from "./Sync";
 import { mobile } from "./store";
 import { ask } from "./Feedback";
@@ -35,6 +37,32 @@ export default function Settings() {
     max = 120,
   ) {
     const value = String(p[key] ?? "");
+    if (key.startsWith("mute"))
+      return (
+        <ClockField
+          label={name}
+          value={value}
+          clearable={false}
+          change={(v) => prefs({ [key]: v })}
+        />
+      );
+    if (key === "workStart" || key === "workEnd")
+      return (
+        <label>
+          {name}
+          <select
+            value={value}
+            onChange={(e) => prefs({ [key]: +e.target.value })}
+          >
+            {Array.from({ length: max - min + 1 }, (_, j) => (
+              <option key={j} value={min + j}>
+                {clockLabel(min + j + ":00")}
+                {min + j === 24 ? " (next day)" : ""}
+              </option>
+            ))}
+          </select>
+        </label>
+      );
     return (
       <label>
         {name}
@@ -66,14 +94,13 @@ export default function Settings() {
         ) : (
           <input
             defaultValue={value}
-            type={key.startsWith("mute") ? "time" : "number"}
+            type="number"
             min={min}
             max={max}
             onBlur={(e) => {
               if (e.target.validity.valid && e.target.value)
                 prefs({
-                  [key]:
-                    e.target.type === "time" ? e.target.value : +e.target.value,
+                  [key]: +e.target.value,
                 });
               else e.target.value = value;
             }}
@@ -110,7 +137,7 @@ export default function Settings() {
       <div className="columns">
         {tab === "General" && (
           <>
-            <Panel title="Appearance">
+            <Panel title="Appearance" cls="appearance">
               <label>
                 Workspace name
                 <input

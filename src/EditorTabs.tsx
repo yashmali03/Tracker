@@ -80,7 +80,7 @@ export function EditorTabs({
             onKeyDown={(e) => move(e, j)}
           >
             <I />
-            {label === "History" ? "Files & history" : label}
+            <span>{label === "History" ? "Files & history" : label}</span>
             {!!total && <small>{total}</small>}
           </button>
         );

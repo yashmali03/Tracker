@@ -22,7 +22,7 @@ export function LongList({
   const index = Math.min(page, Math.floor((items.length - 1) / 60));
   return (
     <>
-      <div className="line">
+      <div className="line listControls">
         <small>{items.length} records</small>
         <button className="link" onClick={() => paging(!paged)}>
           {paged ? "Scroll list" : "Use pages"}

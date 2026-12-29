@@ -1,3 +1,4 @@
+import { clockLabel } from "./clock";
 import { useState, useEffect, useRef, ReactNode } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import {
@@ -340,7 +341,7 @@ export function Startup() {
             <b className="grow">
               {format(parseISO(r.day), "EEE, MMM d, yyyy")}
             </b>
-            <time>{r.first.slice(11, 16)}</time>
+            <time>{clockLabel(r.first.slice(11, 16))}</time>
             <small>
               {r.count} {r.count === 1 ? "unlock" : "unlocks"}
             </small>

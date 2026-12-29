@@ -1,8 +1,12 @@
-# ARK OS · Windows and Android 0.11.0
+# ARK OS · Windows and Android 0.12.0
 
-[Windows installer](https://github.com/yashmali03/Tracker/releases/download/v0.11.0/ARK-OS.msi) · [Android test APK](https://github.com/yashmali03/Tracker/releases/download/v0.11.0/mobile.apk) · [Release notes](https://github.com/yashmali03/Tracker/releases/tag/v0.11.0)
+[Windows installer](https://github.com/yashmali03/Tracker/releases/download/v0.12.0/ARK-OS.msi) · [Android test APK](https://github.com/yashmali03/Tracker/releases/download/v0.12.0/mobile.apk) · [Release notes](https://github.com/yashmali03/Tracker/releases/tag/v0.12.0)
 
 The shared React frontend now uses black, white and red, rounded cards, grayscale mountain artwork and a local Doto display font. The Android layout adds a bottom navigation bar. This independent project is inspired by Nothing OS.
+
+## Scheduling
+
+Windows and Android show local clock times in 12-hour format. Use the hour, minute and AM/PM controls to edit appointments and reminders. Quick capture accepts “Review proposal Friday at 2:00 PM” or “Review proposal Friday at 2pm”. Timers still show elapsed or remaining time. On a compact calendar, the number beneath each date counts its entries. Select a day for the full agenda.
 
 ## Sync anywhere with one scan
 
@@ -20,7 +24,7 @@ For local-only operation on a shared private network uncheck **Sync anywhere** b
 
 ## Pair an Android phone
 
-1. Back up your PC workspace and fully quit the previous app, including the tray icon. Install 0.11.0 on both devices. Install the APK over the previous build without uninstalling to keep phone data and pairing. The Android preview requires Android 9 or later and a current Android System WebView. Set a separate four-digit PIN on the phone.
+1. Back up your PC workspace and fully quit the previous app, including the tray icon. Install 0.12.0 on both devices. Install the APK over the previous build without uninstalling to keep phone data and pairing. The Android preview requires Android 9 or later and a current Android System WebView. Set a separate four-digit PIN on the phone.
 2. Open Settings → Devices on Windows and choose **Pair phone**. Sync anywhere requires internet access on each device. No local address, firewall change or shared network is needed. Keep the QR private. It expires after five minutes.
 3. On Android open **More → Settings → Devices → Scan desktop QR**. Allow camera access, scan the displayed QR and confirm **Pair devices**. Leave both apps open until the PC responds. If interrupted after the PC has accepted the scan, revoke the incomplete pairing on the PC before generating a new code. For Wi-Fi-only pairing, uncheck **Sync anywhere** before generating the QR and choose a private address. Manual code entry is available for that mode. Keep TCP 48721 off the public internet.
 4. Save changes and close editors. Close the Windows window to leave ARK OS running in the tray. Put the phone app in the background. Android requests a check after leaving and periodic checks about every 15 minutes. Android controls timing and can delay jobs. Turn off **Sync in the background** under Devices to opt out. While open, the phone checks every 45 seconds and offers **Sync now**. Resolve conflicts in Devices on the phone.

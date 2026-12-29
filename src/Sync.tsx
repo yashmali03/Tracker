@@ -388,7 +388,10 @@ export function SyncPanel() {
               (info.cloudLast || info.last) && (
                 <small>
                   Last exchange ·{" "}
-                  {new Date(info.cloudLast || info.last!).toLocaleString()}
+                  {new Date(info.cloudLast || info.last!).toLocaleString(
+                    undefined,
+                    { hour12: true },
+                  )}
                 </small>
               )
             )}
